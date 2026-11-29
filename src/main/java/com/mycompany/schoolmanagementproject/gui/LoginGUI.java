@@ -11,93 +11,135 @@ import javax.swing.*;
 
 public class LoginGUI extends JFrame implements ActionListener {
 
-    private JLabel titleLbl, roleLbl, userLbl, passLbl;
+    private JLabel titleLbl, subtitleLbl, roleLbl, userLbl, passLbl;
     private JComboBox<String> roleCombo;
     private JTextField userTxt;
     private JPasswordField passTxt;
+    private JCheckBox showPassBox;
     private JButton loginBtn, clearBtn;
-    private JPanel headerPanel, mainPanel;
+    private GradientPanel headerPanel;
+    private JPanel mainPanel;
 
     private AdminDAO adminDAO;
     private UserDAO userDAO;
 
     public LoginGUI() {
         setTitle("School Management System - Portal Login");
-        setSize(450, 420);
+        setSize(460, 480);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
         setLayout(null);
+        getContentPane().setBackground(new Color(243, 248, 254)); // Soft sky tint
         
         adminDAO = new AdminDAO();
         userDAO = new UserDAO();
 
-        // Header Panel
-        headerPanel = new JPanel();
-        headerPanel.setBackground(Color.PINK);
-        headerPanel.setBounds(0, 0, 450, 60);
-        headerPanel.setLayout(null);
+        // --- BLUE SKY GRADIENT HEADER ---
+        headerPanel = new GradientPanel(
+            new Color(45, 110, 195),  // Rich Sky Blue
+            new Color(145, 200, 248), // Light Sky
+            false                     // Top-to-bottom gradient
+        );
+        headerPanel.setBounds(0, 0, 460, 75);
 
-        titleLbl = new JLabel("School Portal Login");
-        titleLbl.setFont(new Font("Arial", Font.BOLD, 18));
-        titleLbl.setBounds(130, 15, 200, 30);
+        titleLbl = new JLabel("School Portal Authentication");
+        titleLbl.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        titleLbl.setForeground(Color.WHITE);
+        titleLbl.setHorizontalAlignment(SwingConstants.CENTER);
+        titleLbl.setBounds(0, 15, 460, 25);
         headerPanel.add(titleLbl);
+
+        subtitleLbl = new JLabel("Academic Gateway & Student Access");
+        subtitleLbl.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitleLbl.setForeground(new Color(230, 242, 255));
+        subtitleLbl.setHorizontalAlignment(SwingConstants.CENTER);
+        subtitleLbl.setBounds(0, 40, 460, 20);
+        headerPanel.add(subtitleLbl);
         add(headerPanel);
 
-        // Main Form Panel
+        // --- CRISP CARD PANEL ---
         mainPanel = new JPanel();
-        mainPanel.setBackground(Color.LIGHT_GRAY);
-        mainPanel.setBounds(40, 80, 355, 270);
+        mainPanel.setBackground(Color.WHITE);
+        mainPanel.setBounds(40, 95, 365, 320);
+        mainPanel.setBorder(BorderFactory.createLineBorder(new Color(215, 230, 245), 1));
         mainPanel.setLayout(null);
 
-        // Role Selector (Admin vs User)
         roleLbl = new JLabel("Login As:");
-        roleLbl.setBounds(30, 25, 80, 25);
+        roleLbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        roleLbl.setForeground(new Color(36, 56, 88));
+        roleLbl.setBounds(30, 20, 80, 25);
         mainPanel.add(roleLbl);
 
         roleCombo = new JComboBox<>(new String[]{"Admin", "User (Student)"});
-        roleCombo.setBounds(120, 25, 190, 25);
+        roleCombo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        roleCombo.setBounds(120, 20, 205, 26);
         roleCombo.addActionListener(this);
         mainPanel.add(roleCombo);
 
-        // Username / Student ID
         userLbl = new JLabel("Username:");
-        userLbl.setBounds(30, 75, 80, 25);
+        userLbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        userLbl.setForeground(new Color(36, 56, 88));
+        userLbl.setBounds(30, 70, 80, 25);
         mainPanel.add(userLbl);
 
         userTxt = new JTextField();
-        userTxt.setBounds(120, 75, 190, 25);
+        userTxt.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        userTxt.setBounds(120, 70, 205, 26);
         mainPanel.add(userTxt);
 
-        // Password
         passLbl = new JLabel("Password:");
-        passLbl.setBounds(30, 125, 80, 25);
+        passLbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        passLbl.setForeground(new Color(36, 56, 88));
+        passLbl.setBounds(30, 120, 80, 25);
         mainPanel.add(passLbl);
 
         passTxt = new JPasswordField();
-        passTxt.setBounds(120, 125, 190, 25);
+        passTxt.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        passTxt.setBounds(120, 120, 205, 26);
         mainPanel.add(passTxt);
 
-        // Buttons
-        loginBtn = new JButton("Login");
-        loginBtn.setBounds(50, 190, 100, 35);
+        showPassBox = new JCheckBox("Show Password");
+        showPassBox.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        showPassBox.setBackground(Color.WHITE);
+        showPassBox.setForeground(new Color(100, 116, 139));
+        showPassBox.setFocusPainted(false);
+        showPassBox.setBounds(120, 150, 150, 20);
+        showPassBox.addActionListener(e -> {
+            if (showPassBox.isSelected()) passTxt.setEchoChar((char) 0);
+            else passTxt.setEchoChar('•');
+        });
+        mainPanel.add(showPassBox);
+
+        // JAAC Deep Collegiate Navy Button
+        loginBtn = new JButton("Sign In");
+        loginBtn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        loginBtn.setBackground(new Color(36, 56, 88)); 
+        loginBtn.setForeground(Color.WHITE);
+        loginBtn.setFocusPainted(false);
+        loginBtn.setBounds(45, 220, 125, 36);
         loginBtn.addActionListener(this);
         mainPanel.add(loginBtn);
 
         clearBtn = new JButton("Clear");
-        clearBtn.setBounds(180, 190, 100, 35);
+        clearBtn.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        clearBtn.setBackground(new Color(241, 245, 249));
+        clearBtn.setForeground(new Color(51, 65, 85));
+        clearBtn.setFocusPainted(false);
+        clearBtn.setBounds(195, 220, 125, 36);
         clearBtn.addActionListener(this);
         mainPanel.add(clearBtn);
 
         add(mainPanel);
+
+        this.getRootPane().setDefaultButton(loginBtn);
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        // Change label text when switching between Admin and Student
         if (e.getSource() == roleCombo) {
-            String selectedRole = roleCombo.getSelectedItem().toString();
-            if (selectedRole.equals("User (Student)")) {
+            String role = roleCombo.getSelectedItem().toString();
+            if (role.equals("User (Student)")) {
                 userLbl.setText("Student ID:");
                 userTxt.setToolTipText("Enter Student ID (e.g., 2026-XXXX-BN-0)");
             } else {
@@ -106,12 +148,9 @@ public class LoginGUI extends JFrame implements ActionListener {
             }
             userTxt.setText("");
             passTxt.setText("");
-            userTxt.setEnabled(true);
-            passTxt.setEnabled(true);
             return;
         }
 
-        // Clear input fields
         if (e.getSource() == clearBtn) {
             userTxt.setText("");
             passTxt.setText("");
@@ -119,61 +158,32 @@ public class LoginGUI extends JFrame implements ActionListener {
             return;
         }
 
-        // Handle Login button click
         if (e.getSource() == loginBtn) {
-            String selectedRole = roleCombo.getSelectedItem().toString();
+            String role = roleCombo.getSelectedItem().toString();
             String username = userTxt.getText().trim();
             String password = new String(passTxt.getPassword()).trim();
 
             if (username.isEmpty() || password.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "Please enter both credentials.",
-                        "Input Error",
-                        JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Please enter both credentials.", "Input Error", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            // ==========================================
-            // 1. ADMIN LOGIN
-            // ==========================================
-            if (selectedRole.equals("Admin")) {
-                boolean isValid = adminDAO.validateAdmin(username, password);
-
-                if (isValid) {
+            if (role.equals("Admin")) {
+                if (adminDAO.validateAdmin(username, password)) {
                     JOptionPane.showMessageDialog(this, "Login Successful! Welcome, Admin.");
-                    
-                    StudentBranch studentBranch = new StudentBranch();
-                    studentBranch.setVisible(true);
-                    
+                    new StudentBranch().setVisible(true);
                     this.dispose();
                 } else {
-                    JOptionPane.showMessageDialog(this,
-                            "Invalid Admin Username or Password.",
-                            "Login Failed",
-                            JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Invalid Admin Credentials.", "Login Failed", JOptionPane.ERROR_MESSAGE);
                 }
-            }
-            
-            // ==========================================
-            // 2. USER (STUDENT) LOGIN
-            // ==========================================
-            else if (selectedRole.equals("User (Student)")) {
-                Student authenticatedStudent = userDAO.authenticateStudent(username, password);
-
-                if (authenticatedStudent != null) {
-                    JOptionPane.showMessageDialog(this, 
-                            "Login Successful! Welcome, " + authenticatedStudent.getName() + ".");
-                    
-                    // Open Student Dashboard passing the logged-in student's details
-                    UserDashboardGUI dashboard = new UserDashboardGUI(authenticatedStudent);
-                    dashboard.setVisible(true);
-                    
+            } else {
+                Student s = userDAO.authenticateStudent(username, password);
+                if (s != null) {
+                    JOptionPane.showMessageDialog(this, "Login Successful! Welcome, " + s.getName() + ".");
+                    new UserDashboardGUI(s).setVisible(true);
                     this.dispose();
                 } else {
-                    JOptionPane.showMessageDialog(this,
-                            "Invalid Student ID or Password.\n(Note: Default password is '12345')",
-                            "Login Failed",
-                            JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Invalid Student ID or Password.\n(Default password is '12345')", "Login Failed", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }
