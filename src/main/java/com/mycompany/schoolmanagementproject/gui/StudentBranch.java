@@ -206,7 +206,7 @@ table.getSelectionModel().addListSelectionListener(event -> {
             }
         }
     }
-});
+}); 
 
         students.addActionListener(this);
         courses.addActionListener(this);
