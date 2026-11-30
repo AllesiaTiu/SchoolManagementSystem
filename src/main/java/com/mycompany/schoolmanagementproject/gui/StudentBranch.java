@@ -176,26 +176,37 @@ public class StudentBranch extends JFrame implements ActionListener {
 
         HogwartsTheme.applyComponentTheme(getContentPane());
 
-        table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                int row = table.getSelectedRow();
-                if (row != -1) {
-                    String selectedId = tableModel.getValueAt(row, 0).toString();
-                    idInput.setText(selectedId);
-                    nameInput.setText(tableModel.getValueAt(row, 1).toString());
+table.getSelectionModel().addListSelectionListener(event -> {
 
-                    for (Student s : studentList) {
-                        if (s.getID().equals(selectedId)) {
-                            for (JCheckBox cb : courseCheckBox) {
-                                cb.setSelected(s.getEnrolledCourses().contains(cb.getText()));
-                            }
-                            break;
-                        }
+    if (!event.getValueIsAdjusting()) {
+
+        int row = table.getSelectedRow();
+
+        if (row != -1) {
+
+            int modelRow = table.convertRowIndexToModel(row);
+
+            String selectedId = tableModel.getValueAt(modelRow, 0).toString();
+
+            idInput.setText(selectedId);
+            nameInput.setText(tableModel.getValueAt(modelRow, 1).toString());
+
+            for (Student s : studentList) {
+
+                if (s.getID().equals(selectedId)) {
+
+                    for (JCheckBox cb : courseCheckBox) {
+                        cb.setSelected(
+                            s.getEnrolledCourses().contains(cb.getText())
+                        );
                     }
+
+                    break;
                 }
             }
-        });
+        }
+    }
+});
 
         students.addActionListener(this);
         courses.addActionListener(this);
@@ -242,32 +253,77 @@ public class StudentBranch extends JFrame implements ActionListener {
             }
         }
 
-        if (e.getSource() == updBtn) {
-            int selectedRow = table.getSelectedRow();
-            if (selectedRow == -1) {
-                JOptionPane.showMessageDialog(this, "Select a student from the table first.");
-                return;
-            }
-            if (nameText.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a name to update.");
-                return;
-            }
 
-            String currentId = tableModel.getValueAt(selectedRow, 0).toString();
-            if (StudentManager.updateStudent(currentId, nameText)) {
-                for (Student s : studentList) {
-                    if (s.getID().equals(currentId)) {
-                        s.setName(nameText);
-                        break;
-                    }
-                }
-                refreshTable();
-                nameInput.setText("");
-                idInput.setText("");
-                for (JCheckBox cb : courseCheckBox) cb.setSelected(false);
-                JOptionPane.showMessageDialog(this, "Student Updated Successfully!");
+if (e.getSource() == updBtn) {
+    int selectedRow = table.getSelectedRow();
+
+    if (selectedRow == -1) {
+        JOptionPane.showMessageDialog(this,
+                "Select a student from the table first.");
+        return;
+    }
+
+    if (nameText.isEmpty()) {
+        JOptionPane.showMessageDialog(this,
+                "Please enter a name to update.");
+        return;
+    }
+
+    String currentId = tableModel.getValueAt(
+            table.convertRowIndexToModel(selectedRow), 0
+    ).toString();
+
+    // Find the student
+    Student selectedStudent = null;
+
+    for (Student s : studentList) {
+        if (s.getID().equals(currentId)) {
+            selectedStudent = s;
+            break;
+        }
+    }
+
+    if (selectedStudent == null) {
+        JOptionPane.showMessageDialog(this, "Student not found.");
+        return;
+    }
+
+    // Update student name in database
+    if (StudentManager.updateStudent(currentId, nameText)) {
+
+        // Update student name in ArrayList
+        selectedStudent.setName(nameText);
+
+        // Remove previous enrolled courses
+        selectedStudent.getEnrolledCourses().clear();
+
+        // Add newly selected courses
+        for (JCheckBox cb : courseCheckBox) {
+            if (cb.isSelected()) {
+                selectedStudent.enrollCourse(cb.getText());
             }
         }
+
+        // Refresh table and course count
+        refreshTable();
+
+        JOptionPane.showMessageDialog(this,
+                "Student Updated Successfully!\n"
+                + "Total Enrolled Courses: "
+                + selectedStudent.getEnrolledCourses().size());
+
+        nameInput.setText("");
+        idInput.setText("");
+
+        for (JCheckBox cb : courseCheckBox) {
+            cb.setSelected(false);
+        }
+
+    } else {
+        JOptionPane.showMessageDialog(this,
+                "Database Error: Could not update student.");
+    }
+}
 
         if (e.getSource() == deleteBtn) {
             int selectedRow = table.getSelectedRow();
