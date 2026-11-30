@@ -6,13 +6,14 @@ import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
 import com.mycompany.schoolmanagementproject.manager.StudentManager;
 import com.mycompany.schoolmanagementproject.model.Student;
 import com.mycompany.schoolmanagementproject.model.TranscriptRecord;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.print.PrinterException;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 public class TranscriptBranch extends JFrame implements ActionListener {
@@ -22,16 +23,19 @@ public class TranscriptBranch extends JFrame implements ActionListener {
     private JTextField txtSearch;
     private JComboBox<String> cmbStudents;
 
-    private JLabel crestLogo, bannerLogo;
+    private JPanel panelTitle, infoCard, gwaCard;
+    private JLabel crestLogo, bannerLogo, title, lblSelect, lblSearch;
+    private JLabel lblIdTitle, lblNameTitle, lblProgramTitle, lblYearTitle;
     private JLabel lblStudentIdVal, lblNameVal, lblProgramVal, lblYearVal;
-    private JLabel lblGwaVal, lblRatingVal, lblTotalUnits;
+    private JLabel lblGwaTitle, lblRatingTitle, lblGwaVal, lblRatingVal, lblTotalUnits;
 
     private DefaultTableModel tableModel;
     private JTable table;
     private JScrollPane scrollPane;
+    private DefaultTableCellRenderer centerRenderer;
 
     private ArrayList<Student> allStudents;
-    private TranscriptDAO transcriptDAO = new TranscriptDAO();
+    private TranscriptDAO transcriptDAO;
 
     public TranscriptBranch() {
         setTitle("School Management System - Transcript");
@@ -41,6 +45,9 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         setLocationRelativeTo(null);
 
         setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
+
+        transcriptDAO = new TranscriptDAO();
+        allStudents = new ArrayList<>();
 
         crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
         crestLogo.setBounds(485, 0, 120, 120);
@@ -76,15 +83,16 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleSidebarButton(attendance, false);
         add(attendance);
 
-        JPanel panelTitle = HogwartsTheme.createBannerPanel();
+        panelTitle = HogwartsTheme.createBannerPanel();
         panelTitle.setBounds(180, 135, 780, 30);
-        JLabel title = new JLabel("Official Student Transcript");
+
+        title = new JLabel("Official Student Transcript");
         title.setBounds(20, 0, 300, 30);
         HogwartsTheme.styleBannerTitle(title);
         panelTitle.add(title);
         add(panelTitle);
 
-        JLabel lblSelect = new JLabel("Quick Select:");
+        lblSelect = new JLabel("Quick Select:");
         lblSelect.setBounds(180, 175, 90, 26);
         add(lblSelect);
 
@@ -94,7 +102,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         cmbStudents.addActionListener(this);
         add(cmbStudents);
 
-        JLabel lblSearch = new JLabel("ID / Name:");
+        lblSearch = new JLabel("ID / Name:");
         lblSearch.setBounds(495, 175, 70, 26);
         add(lblSearch);
 
@@ -116,10 +124,10 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         btnClear.addActionListener(this);
         add(btnClear);
 
-        JPanel infoCard = HogwartsTheme.createCardPanel();
+        infoCard = HogwartsTheme.createCardPanel();
         infoCard.setBounds(180, 212, 540, 115);
 
-        JLabel lblIdTitle = new JLabel("Student ID:");
+        lblIdTitle = new JLabel("Student ID:");
         lblIdTitle.setBounds(18, 12, 95, 22);
         infoCard.add(lblIdTitle);
 
@@ -127,7 +135,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         lblStudentIdVal.setBounds(118, 12, 220, 22);
         infoCard.add(lblStudentIdVal);
 
-        JLabel lblNameTitle = new JLabel("Name:");
+        lblNameTitle = new JLabel("Name:");
         lblNameTitle.setBounds(18, 37, 95, 22);
         infoCard.add(lblNameTitle);
 
@@ -135,7 +143,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         lblNameVal.setBounds(118, 37, 220, 22);
         infoCard.add(lblNameVal);
 
-        JLabel lblProgramTitle = new JLabel("Program:");
+        lblProgramTitle = new JLabel("Program:");
         lblProgramTitle.setBounds(18, 62, 95, 22);
         infoCard.add(lblProgramTitle);
 
@@ -143,7 +151,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         lblProgramVal.setBounds(118, 62, 220, 22);
         infoCard.add(lblProgramVal);
 
-        JLabel lblYearTitle = new JLabel("Year Level:");
+        lblYearTitle = new JLabel("Year Level:");
         lblYearTitle.setBounds(18, 87, 95, 22);
         infoCard.add(lblYearTitle);
 
@@ -157,10 +165,10 @@ public class TranscriptBranch extends JFrame implements ActionListener {
 
         add(infoCard);
 
-        JPanel gwaCard = HogwartsTheme.createCardPanel();
+        gwaCard = HogwartsTheme.createCardPanel();
         gwaCard.setBounds(730, 212, 230, 115);
 
-        JLabel lblGwaTitle = new JLabel("General Weighted Average");
+        lblGwaTitle = new JLabel("General Weighted Average");
         lblGwaTitle.setBounds(18, 10, 200, 22);
         gwaCard.add(lblGwaTitle);
 
@@ -169,7 +177,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         lblGwaVal.setFont(new Font("Georgia", Font.BOLD, 28));
         gwaCard.add(lblGwaVal);
 
-        JLabel lblRatingTitle = new JLabel("Equivalent Rating:");
+        lblRatingTitle = new JLabel("Equivalent Rating:");
         lblRatingTitle.setBounds(18, 70, 195, 18);
         gwaCard.add(lblRatingTitle);
 
@@ -179,8 +187,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
 
         add(gwaCard);
 
-        String[] cols = {"No.", "Subject Code", "Subject Title", "Units", "Grade", "Remarks"};
-        tableModel = new DefaultTableModel(cols, 0) {
+        tableModel = new DefaultTableModel(new String[]{"No.", "Subject Code", "Subject Title", "Units", "Grade", "Remarks"}, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return false;
@@ -207,6 +214,30 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         lblGwaVal.setForeground(HogwartsTheme.SOFT_GOLD);
         lblRatingVal.setForeground(HogwartsTheme.SOFT_GOLD);
         lblTotalUnits.setForeground(HogwartsTheme.SOFT_GOLD);
+
+        centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        table.getColumnModel().getColumn(0).setCellRenderer(centerRenderer);
+        table.getColumnModel().getColumn(3).setCellRenderer(centerRenderer);
+
+        table.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(SwingConstants.CENTER);
+                setFont(getFont().deriveFont(Font.BOLD));
+                String remark = (value != null) ? value.toString() : "";
+                if ("Passed".equalsIgnoreCase(remark)) {
+                    c.setForeground(new Color(85, 215, 130));
+                } else if ("Failed".equalsIgnoreCase(remark)) {
+                    c.setForeground(new Color(235, 95, 95));
+                } else {
+                    c.setForeground(new Color(240, 195, 75));
+                }
+                return c;
+            }
+        });
 
         students.addActionListener(this);
         courses.addActionListener(this);
@@ -243,7 +274,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
             cmbStudents.setSelectedIndex(0);
             clearTranscript();
         } else if (e.getSource() == btnPrint) {
-            printTranscript();
+            JOptionPane.showMessageDialog(this, "Print Transcript feature is ready to be implemented.");
         } else if (e.getSource() == students) {
             new StudentBranch().setVisible(true);
             this.dispose();
@@ -411,20 +442,6 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         if (gwa >= 84) return "1.75 (Satisfactory)";
         if (gwa >= 75) return "2.00 - 3.00 (Passed)";
         return "5.00 (Failed)";
-    }
-
-    private void printTranscript() {
-        if (tableModel.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this, "Load a student transcript first before printing.");
-            return;
-        }
-        try {
-            MessageFormat header = new MessageFormat("Official Transcript - " + lblNameVal.getText() + " (" + lblStudentIdVal.getText() + ")");
-            MessageFormat footer = new MessageFormat("GWA: " + lblGwaVal.getText() + " | " + lblTotalUnits.getText());
-            table.print(JTable.PrintMode.FIT_WIDTH, header, footer);
-        } catch (PrinterException ex) {
-            JOptionPane.showMessageDialog(this, "Print Error: " + ex.getMessage());
-        }
     }
 
     private int binarySearchById(ArrayList<Student> list, String target) {
