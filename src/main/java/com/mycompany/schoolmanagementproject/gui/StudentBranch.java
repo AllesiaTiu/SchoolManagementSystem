@@ -176,7 +176,8 @@ public class StudentBranch extends JFrame implements ActionListener {
 
         HogwartsTheme.applyComponentTheme(getContentPane());
 
-table.getSelectionModel().addListSelectionListener(event -> {
+        
+        table.getSelectionModel().addListSelectionListener(event -> {
 
     if (!event.getValueIsAdjusting()) {
 
