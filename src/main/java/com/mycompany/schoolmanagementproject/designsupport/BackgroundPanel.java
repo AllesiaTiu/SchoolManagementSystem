@@ -1,4 +1,4 @@
-package com.mycompany.schoolmanagementproject.gui;
+package com.mycompany.schoolmanagementproject.designsupport;
 
 import java.awt.Color;
 import java.awt.Graphics;

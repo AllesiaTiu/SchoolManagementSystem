@@ -1,5 +1,7 @@
 package com.mycompany.schoolmanagementproject.gui;
 
+import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
+import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
 import com.mycompany.schoolmanagementproject.manager.StudentManager;
 import com.mycompany.schoolmanagementproject.model.Student;
 import java.awt.event.ActionEvent;

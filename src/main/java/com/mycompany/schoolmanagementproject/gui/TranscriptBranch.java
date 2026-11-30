@@ -1,188 +1,212 @@
 package com.mycompany.schoolmanagementproject.gui;
 
-import com.mycompany.schoolmanagementproject.gui.ReportBranch;
-import com.mycompany.schoolmanagementproject.gui.AttendanceBranch;
-import com.mycompany.schoolmanagementproject.gui.GradesBranch;
-import com.mycompany.schoolmanagementproject.gui.CourseBranch;
-import com.mycompany.schoolmanagementproject.gui.StudentBranch;
-import com.mycompany.schoolmanagementproject.manager.TranscriptManager;
+import com.mycompany.schoolmanagementproject.databaseAccess.TranscriptDAO;
+import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
+import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
 import com.mycompany.schoolmanagementproject.manager.StudentManager;
-import com.mycompany.schoolmanagementproject.model.TranscriptRecord;
 import com.mycompany.schoolmanagementproject.model.Student;
-import java.awt.Color;
+import com.mycompany.schoolmanagementproject.model.TranscriptRecord;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.print.PrinterException;
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class TranscriptBranch extends JFrame implements ActionListener {
 
-    private TranscriptManager transcriptManager;
-    private ArrayList<Student> studentList;
-    private ArrayList<TranscriptRecord> currentRecords;
+    private JButton students, courses, grades, transcript, report, attendance;
+    private JButton btnSearch, btnClear, btnPrint;
+    private JTextField txtSearch;
+    private JComboBox<String> cmbStudents;
 
-    JButton students, courses, grades, transcript, report, attendance;
-    
-    JTextField txtSearch;
-    JButton btnSearch, btnRefresh, btnPrint;
+    private JLabel crestLogo, bannerLogo;
+    private JLabel lblStudentIdVal, lblNameVal, lblProgramVal, lblYearVal;
+    private JLabel lblGwaVal, lblRatingVal, lblTotalUnits;
 
-    JLabel lblIdValue, lblNameValue, lblProgramValue, lblYearValue;
-    JLabel lblGwaVal, lblEqVal, lblTotalUnits;
+    private DefaultTableModel tableModel;
+    private JTable table;
+    private JScrollPane scrollPane;
 
-    DefaultTableModel tableModel;
-    JTable table;
-    JScrollPane scrollPane;
+    private ArrayList<Student> allStudents;
+    private TranscriptDAO transcriptDAO = new TranscriptDAO();
 
     public TranscriptBranch() {
         setTitle("School Management System - Transcript");
         setSize(1000, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
         setLayout(null);
-        
-        transcriptManager = new TranscriptManager();
-        studentList = new ArrayList<>();
-        currentRecords = new ArrayList<>();
+        setLocationRelativeTo(null);
+
+        setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
+
+        crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
+        crestLogo.setBounds(485, 0, 120, 120);
+        add(crestLogo);
 
         students = new JButton("Students");
-        students.setBounds(20, 30, 150, 50);
+        students.setBounds(20, 145, 150, 46);
+        HogwartsTheme.styleSidebarButton(students, false);
         add(students);
 
         courses = new JButton("Courses");
-        courses.setBounds(20, 90, 150, 50);
+        courses.setBounds(20, 200, 150, 46);
+        HogwartsTheme.styleSidebarButton(courses, false);
         add(courses);
 
         grades = new JButton("Grades");
-        grades.setBounds(20, 150, 150, 50);
+        grades.setBounds(20, 255, 150, 46);
+        HogwartsTheme.styleSidebarButton(grades, false);
         add(grades);
 
         transcript = new JButton("Transcript");
-        transcript.setBounds(20, 210, 150, 50);
+        transcript.setBounds(20, 310, 150, 46);
+        HogwartsTheme.styleSidebarButton(transcript, true);
         add(transcript);
 
         report = new JButton("Report");
-        report.setBounds(20, 270, 150, 50);
+        report.setBounds(20, 365, 150, 46);
+        HogwartsTheme.styleSidebarButton(report, false);
         add(report);
 
         attendance = new JButton("Attendance");
-        attendance.setBounds(20, 330, 150, 50);
+        attendance.setBounds(20, 420, 150, 46);
+        HogwartsTheme.styleSidebarButton(attendance, false);
         add(attendance);
 
+        JPanel panelTitle = HogwartsTheme.createBannerPanel();
+        panelTitle.setBounds(180, 135, 780, 30);
         JLabel title = new JLabel("Official Student Transcript");
-        title.setBounds(20, 0, 250, 30);
-
-        JPanel panelTitle = new JPanel();
-        panelTitle.setBackground(Color.PINK);
-        panelTitle.setBounds(180, 30, 780, 30);
-        panelTitle.setLayout(null);
+        title.setBounds(20, 0, 300, 30);
+        HogwartsTheme.styleBannerTitle(title);
         panelTitle.add(title);
         add(panelTitle);
 
-        JLabel lblSearch = new JLabel("Search Student ID:");
-        lblSearch.setBounds(180, 70, 140, 25);
+        JLabel lblSelect = new JLabel("Quick Select:");
+        lblSelect.setBounds(180, 175, 90, 26);
+        add(lblSelect);
+
+        cmbStudents = new JComboBox<>();
+        cmbStudents.setBounds(270, 175, 215, 26);
+        cmbStudents.setBorder(BorderFactory.createLineBorder(HogwartsTheme.ANTIQUE_GOLD, 1));
+        cmbStudents.addActionListener(this);
+        add(cmbStudents);
+
+        JLabel lblSearch = new JLabel("ID / Name:");
+        lblSearch.setBounds(495, 175, 70, 26);
         add(lblSearch);
 
         txtSearch = new JTextField();
-        txtSearch.setBounds(310, 70, 240, 25);
+        txtSearch.setBounds(565, 175, 175, 26);
+        txtSearch.setToolTipText("Type full/partial Student ID or Name and press Enter");
+        txtSearch.addActionListener(e -> performSmartSearch());
         add(txtSearch);
 
         btnSearch = new JButton("Binary Search");
-        btnSearch.setBounds(560, 70, 120, 25);
+        btnSearch.setBounds(748, 175, 122, 26);
+        HogwartsTheme.styleActionButton(btnSearch);
         btnSearch.addActionListener(this);
         add(btnSearch);
 
-        btnRefresh = new JButton("Clear");
-        btnRefresh.setBounds(690, 70, 80, 25);
-        btnRefresh.addActionListener(this);
-        add(btnRefresh);
+        btnClear = new JButton("Clear");
+        btnClear.setBounds(878, 175, 82, 26);
+        HogwartsTheme.styleActionButton(btnClear);
+        btnClear.addActionListener(this);
+        add(btnClear);
 
-        JPanel cardPanel = new JPanel();
-        cardPanel.setBackground(Color.LIGHT_GRAY);
-        cardPanel.setBounds(180, 105, 580, 110);
-        cardPanel.setLayout(null);
+        JPanel infoCard = HogwartsTheme.createCardPanel();
+        infoCard.setBounds(180, 212, 540, 115);
 
-        JLabel lblId = new JLabel("Student ID:");
-        lblId.setBounds(15, 10, 80, 20);
-        cardPanel.add(lblId);
+        JLabel lblIdTitle = new JLabel("Student ID:");
+        lblIdTitle.setBounds(18, 12, 95, 22);
+        infoCard.add(lblIdTitle);
 
-        lblIdValue = new JLabel("-");
-        lblIdValue.setBounds(100, 10, 200, 20);
-        cardPanel.add(lblIdValue);
+        lblStudentIdVal = new JLabel("-");
+        lblStudentIdVal.setBounds(118, 12, 220, 22);
+        infoCard.add(lblStudentIdVal);
 
-        JLabel lblName = new JLabel("Name:");
-        lblName.setBounds(15, 35, 80, 20);
-        cardPanel.add(lblName);
+        JLabel lblNameTitle = new JLabel("Name:");
+        lblNameTitle.setBounds(18, 37, 95, 22);
+        infoCard.add(lblNameTitle);
 
-        lblNameValue = new JLabel("-");
-        lblNameValue.setBounds(100, 35, 200, 20);
-        cardPanel.add(lblNameValue);
+        lblNameVal = new JLabel("-");
+        lblNameVal.setBounds(118, 37, 220, 22);
+        infoCard.add(lblNameVal);
 
-        JLabel lblProgram = new JLabel("Program:");
-        lblProgram.setBounds(15, 60, 80, 20);
-        cardPanel.add(lblProgram);
+        JLabel lblProgramTitle = new JLabel("Program:");
+        lblProgramTitle.setBounds(18, 62, 95, 22);
+        infoCard.add(lblProgramTitle);
 
-        lblProgramValue = new JLabel("BS Information Technology");
-        lblProgramValue.setBounds(100, 60, 200, 20);
-        cardPanel.add(lblProgramValue);
+        lblProgramVal = new JLabel("BS Information Technology");
+        lblProgramVal.setBounds(118, 62, 220, 22);
+        infoCard.add(lblProgramVal);
 
-        JLabel lblYear = new JLabel("Year Level:");
-        lblYear.setBounds(15, 85, 80, 20);
-        cardPanel.add(lblYear);
+        JLabel lblYearTitle = new JLabel("Year Level:");
+        lblYearTitle.setBounds(18, 87, 95, 22);
+        infoCard.add(lblYearTitle);
 
-        lblYearValue = new JLabel("2nd Year");
-        lblYearValue.setBounds(100, 85, 200, 20);
-        cardPanel.add(lblYearValue);
+        lblYearVal = new JLabel("2nd Year");
+        lblYearVal.setBounds(118, 87, 220, 22);
+        infoCard.add(lblYearVal);
 
-        add(cardPanel);
+        bannerLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_banner.png", 165, 95));
+        bannerLogo.setBounds(355, 10, 165, 95);
+        infoCard.add(bannerLogo);
 
-        JPanel gwaPanel = new JPanel();
-        gwaPanel.setBackground(Color.WHITE);
-        gwaPanel.setBounds(770, 105, 190, 110);
-        gwaPanel.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
-        gwaPanel.setLayout(null);
+        add(infoCard);
+
+        JPanel gwaCard = HogwartsTheme.createCardPanel();
+        gwaCard.setBounds(730, 212, 230, 115);
 
         JLabel lblGwaTitle = new JLabel("General Weighted Average");
-        lblGwaTitle.setBounds(10, 10, 180, 15);
-        lblGwaTitle.setFont(new Font("Arial", Font.PLAIN, 11));
-        gwaPanel.add(lblGwaTitle);
+        lblGwaTitle.setBounds(18, 10, 200, 22);
+        gwaCard.add(lblGwaTitle);
 
         lblGwaVal = new JLabel("0.0");
-        lblGwaVal.setBounds(10, 28, 180, 35);
-        lblGwaVal.setFont(new Font("Arial", Font.BOLD, 24));
-        gwaPanel.add(lblGwaVal);
+        lblGwaVal.setBounds(18, 34, 195, 34);
+        lblGwaVal.setFont(new Font("Georgia", Font.BOLD, 28));
+        gwaCard.add(lblGwaVal);
 
-        JLabel lblEq = new JLabel("Equivalent Rating:");
-        lblEq.setBounds(10, 65, 180, 15);
-        lblEq.setFont(new Font("Arial", Font.PLAIN, 11));
-        gwaPanel.add(lblEq);
+        JLabel lblRatingTitle = new JLabel("Equivalent Rating:");
+        lblRatingTitle.setBounds(18, 70, 195, 18);
+        gwaCard.add(lblRatingTitle);
 
-        lblEqVal = new JLabel("-");
-        lblEqVal.setBounds(10, 82, 180, 20);
-        lblEqVal.setFont(new Font("Arial", Font.BOLD, 12));
-        gwaPanel.add(lblEqVal);
+        lblRatingVal = new JLabel("-");
+        lblRatingVal.setBounds(18, 90, 195, 20);
+        gwaCard.add(lblRatingVal);
 
-        add(gwaPanel);
+        add(gwaCard);
 
-        String[] columns = {"No.", "Subject Code", "Subject Title", "Units", "Grade", "Remarks"};
-        tableModel = new DefaultTableModel(columns, 0);
+        String[] cols = {"No.", "Subject Code", "Subject Title", "Units", "Grade", "Remarks"};
+        tableModel = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int row, int col) {
+                return false;
+            }
+        };
 
         table = new JTable(tableModel);
-        table.setRowHeight(25);
         scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(180, 225, 780, 380);
+        scrollPane.setBounds(180, 337, 780, 265);
+        HogwartsTheme.styleTable(table, scrollPane);
         add(scrollPane);
 
         lblTotalUnits = new JLabel("Total Units: 0");
-        lblTotalUnits.setBounds(180, 615, 150, 25);
-        lblTotalUnits.setFont(new Font("Arial", Font.BOLD, 12));
+        lblTotalUnits.setBounds(180, 612, 220, 26);
         add(lblTotalUnits);
 
         btnPrint = new JButton("Print Transcript");
-        btnPrint.setBounds(820, 615, 140, 30);
+        btnPrint.setBounds(800, 610, 160, 32);
+        HogwartsTheme.styleActionButton(btnPrint);
         btnPrint.addActionListener(this);
         add(btnPrint);
+
+        HogwartsTheme.applyComponentTheme(getContentPane());
+        lblGwaVal.setForeground(HogwartsTheme.SOFT_GOLD);
+        lblRatingVal.setForeground(HogwartsTheme.SOFT_GOLD);
+        lblTotalUnits.setForeground(HogwartsTheme.SOFT_GOLD);
 
         students.addActionListener(this);
         courses.addActionListener(this);
@@ -190,11 +214,37 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         transcript.addActionListener(this);
         report.addActionListener(this);
         attendance.addActionListener(this);
+
+        loadStudentDropdown();
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == students) {
+        if (e.getSource() == cmbStudents) {
+            int idx = cmbStudents.getSelectedIndex();
+            if (idx <= 0) {
+                clearTranscript();
+            } else {
+                String selectedId = cmbStudents.getSelectedItem().toString().split(" - ")[0].trim();
+                for (Student s : allStudents) {
+                    if (s.getID().equalsIgnoreCase(selectedId)) {
+                        txtSearch.setText(s.getID());
+                        displayTranscript(s);
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+
+        if (e.getSource() == btnSearch) {
+            performSmartSearch();
+        } else if (e.getSource() == btnClear) {
+            cmbStudents.setSelectedIndex(0);
+            clearTranscript();
+        } else if (e.getSource() == btnPrint) {
+            printTranscript();
+        } else if (e.getSource() == students) {
             new StudentBranch().setVisible(true);
             this.dispose();
         } else if (e.getSource() == courses) {
@@ -203,80 +253,203 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         } else if (e.getSource() == grades) {
             new GradesBranch().setVisible(true);
             this.dispose();
-        } else if (e.getSource() == attendance) {
-            new AttendanceBranch().setVisible(true);
-            this.dispose();
         } else if (e.getSource() == report) {
             new ReportBranch().setVisible(true);
             this.dispose();
+        } else if (e.getSource() == attendance) {
+            new AttendanceBranch().setVisible(true);
+            this.dispose();
+        }
+    }
+
+    private void loadStudentDropdown() {
+        cmbStudents.removeActionListener(this);
+        cmbStudents.removeAllItems();
+        cmbStudents.addItem("-- Select a Student --");
+
+        allStudents = StudentManager.getAllStudents();
+        for (Student s : allStudents) {
+            cmbStudents.addItem(s.getID() + " - " + s.getName());
+        }
+        cmbStudents.addActionListener(this);
+    }
+
+    private void performSmartSearch() {
+        String query = txtSearch.getText().trim();
+        if (query.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Enter a partial/full Student ID or Name, or use Quick Select.");
+            return;
         }
 
-        // --- BINARY SEARCH BY STUDENT ID ---
-        if (e.getSource() == btnSearch) {
-            String targetId = txtSearch.getText().trim();
-            if (targetId.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a Student ID to search.");
-                return;
+        allStudents = StudentManager.getAllStudents();
+
+        int exactIdx = binarySearchById(allStudents, query);
+        if (exactIdx == -1) {
+            exactIdx = binarySearchByName(allStudents, query);
+        }
+        if (exactIdx != -1) {
+            Student found = allStudents.get(exactIdx);
+            selectInDropdown(found.getID());
+            displayTranscript(found);
+            return;
+        }
+
+        String qLower = query.toLowerCase();
+        ArrayList<Student> matches = new ArrayList<>();
+        for (Student s : allStudents) {
+            if (s.getID().toLowerCase().contains(qLower)
+                    || s.getName().toLowerCase().contains(qLower)) {
+                matches.add(s);
             }
+        }
 
-            studentList = StudentManager.getAllStudents();
-            if (studentList.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No students exist in database.");
-                return;
+        if (matches.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No student found matching \"" + query + "\".");
+        } else if (matches.size() == 1) {
+            Student found = matches.get(0);
+            txtSearch.setText(found.getID());
+            selectInDropdown(found.getID());
+            displayTranscript(found);
+        } else {
+            String[] options = new String[matches.size()];
+            for (int i = 0; i < matches.size(); i++) {
+                options[i] = matches.get(i).getID() + " - " + matches.get(i).getName();
             }
-
-            transcriptManager.sortStudentsById(studentList);
-            int foundIdx = transcriptManager.binarySearchStudentById(studentList, targetId);
-
-            if (foundIdx != -1) {
-                Student s = studentList.get(foundIdx);
-
-                lblIdValue.setText(s.getID());
-                lblNameValue.setText(s.getName());
-                lblGwaVal.setText((s.getGwa() > 0.0) ? String.format("%.2f", s.getGwa()) : "N/A");
-                lblEqVal.setText(transcriptManager.getEquivalent(s.getGwa()));
-
-                tableModel.setRowCount(0);
-                currentRecords = transcriptManager.getStudentTranscript(s.getID());
-                
-                for (TranscriptRecord r : currentRecords) {
-                    String gradeText = (r.getGrade() > 0.0) ? String.format("%.2f", r.getGrade()) : "Pending";
-                    tableModel.addRow(new Object[]{
-                        r.getNo(),
-                        r.getSubjectCode(),
-                        r.getSubjectTitle(),
-                        r.getUnits(),
-                        gradeText,
-                        r.getRemarks()
-                    });
+            String chosen = (String) JOptionPane.showInputDialog(
+                    this,
+                    "Multiple students matched \"" + query + "\". Select one:",
+                    "Select Student",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    options,
+                    options[0]
+            );
+            if (chosen != null) {
+                String chosenId = chosen.split(" - ")[0].trim();
+                for (Student s : matches) {
+                    if (s.getID().equalsIgnoreCase(chosenId)) {
+                        txtSearch.setText(s.getID());
+                        selectInDropdown(s.getID());
+                        displayTranscript(s);
+                        break;
+                    }
                 }
-                lblTotalUnits.setText("Total Units: " + transcriptManager.calculateTotalUnits(currentRecords));
-                JOptionPane.showMessageDialog(this, "Student found via Binary Search at sorted position [" + foundIdx + "]!");
+            }
+        }
+    }
+
+    private void selectInDropdown(String studentId) {
+        cmbStudents.removeActionListener(this);
+        for (int i = 1; i < cmbStudents.getItemCount(); i++) {
+            if (cmbStudents.getItemAt(i).startsWith(studentId)) {
+                cmbStudents.setSelectedIndex(i);
+                break;
+            }
+        }
+        cmbStudents.addActionListener(this);
+    }
+
+    private void displayTranscript(Student s) {
+        lblStudentIdVal.setText(s.getID());
+        lblNameVal.setText(s.getName());
+
+        ArrayList<TranscriptRecord> records = transcriptDAO.getTranscriptByStudentId(s.getID());
+        tableModel.setRowCount(0);
+
+        int totalUnits = 0;
+        double weightedSum = 0.0;
+        int gradedUnits = 0;
+
+        for (TranscriptRecord r : records) {
+            int units = r.getUnits();
+            double grade = r.getGrade();
+            totalUnits += units;
+
+            String gradeStr;
+            String remarks;
+            if (grade > 0.0) {
+                gradeStr = String.format("%.2f", grade);
+                remarks = (grade >= 75.0 || (grade <= 3.0 && grade >= 1.0)) ? "Passed" : "Failed";
+                weightedSum += grade * units;
+                gradedUnits += units;
             } else {
-                JOptionPane.showMessageDialog(this, "Student ID '" + targetId + "' not found in records (Binary Search).");
+                gradeStr = "N/A";
+                remarks = "Pending";
             }
+
+            tableModel.addRow(new Object[]{
+                r.getNo(),
+                r.getSubjectCode(),
+                r.getSubjectTitle(),
+                units,
+                gradeStr,
+                remarks
+            });
         }
 
-        if (e.getSource() == btnRefresh) {
-            txtSearch.setText("");
-            lblIdValue.setText("-");
-            lblNameValue.setText("-");
-            lblGwaVal.setText("0.0");
-            lblEqVal.setText("-");
-            lblTotalUnits.setText("Total Units: 0");
-            tableModel.setRowCount(0);
-        }
+        double gwa = (s.getGwa() > 0.0) ? s.getGwa() : (gradedUnits > 0 ? weightedSum / gradedUnits : 0.0);
+        lblGwaVal.setText(gwa > 0.0 ? String.format("%.2f", gwa) : "0.0");
+        lblRatingVal.setText(getEquivalentRating(gwa));
+        lblTotalUnits.setText("Total Units: " + totalUnits);
+    }
 
-        if (e.getSource() == btnPrint) {
-            if (tableModel.getRowCount() == 0) {
-                JOptionPane.showMessageDialog(this, "No transcript record loaded to print.");
-                return;
-            }
-            try {
-                table.print();
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Print Error: " + ex.getMessage());
-            }
+    private void clearTranscript() {
+        txtSearch.setText("");
+        lblStudentIdVal.setText("-");
+        lblNameVal.setText("-");
+        lblGwaVal.setText("0.0");
+        lblRatingVal.setText("-");
+        lblTotalUnits.setText("Total Units: 0");
+        tableModel.setRowCount(0);
+    }
+
+    private String getEquivalentRating(double gwa) {
+        if (gwa <= 0) return "-";
+        if (gwa >= 96) return "1.00 (Excellent)";
+        if (gwa >= 92) return "1.25 (Very Good)";
+        if (gwa >= 88) return "1.50 (Good)";
+        if (gwa >= 84) return "1.75 (Satisfactory)";
+        if (gwa >= 75) return "2.00 - 3.00 (Passed)";
+        return "5.00 (Failed)";
+    }
+
+    private void printTranscript() {
+        if (tableModel.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Load a student transcript first before printing.");
+            return;
         }
+        try {
+            MessageFormat header = new MessageFormat("Official Transcript - " + lblNameVal.getText() + " (" + lblStudentIdVal.getText() + ")");
+            MessageFormat footer = new MessageFormat("GWA: " + lblGwaVal.getText() + " | " + lblTotalUnits.getText());
+            table.print(JTable.PrintMode.FIT_WIDTH, header, footer);
+        } catch (PrinterException ex) {
+            JOptionPane.showMessageDialog(this, "Print Error: " + ex.getMessage());
+        }
+    }
+
+    private int binarySearchById(ArrayList<Student> list, String target) {
+        list.sort((a, b) -> a.getID().compareToIgnoreCase(b.getID()));
+        int low = 0, high = list.size() - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            int cmp = list.get(mid).getID().compareToIgnoreCase(target);
+            if (cmp == 0) return mid;
+            if (cmp < 0) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
+    }
+
+    private int binarySearchByName(ArrayList<Student> list, String target) {
+        list.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        int low = 0, high = list.size() - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            int cmp = list.get(mid).getName().compareToIgnoreCase(target);
+            if (cmp == 0) return mid;
+            if (cmp < 0) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
     }
 }

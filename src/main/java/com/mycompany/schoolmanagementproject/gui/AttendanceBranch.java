@@ -1,184 +1,262 @@
 package com.mycompany.schoolmanagementproject.gui;
 
-import com.mycompany.schoolmanagementproject.gui.GradesBranch;
-import com.mycompany.schoolmanagementproject.gui.CourseBranch;
-import com.mycompany.schoolmanagementproject.gui.StudentBranch;
-import com.mycompany.schoolmanagementproject.manager.AttendanceManager;
-import com.mycompany.schoolmanagementproject.manager.StudentManager;
+import com.mycompany.schoolmanagementproject.databaseAccess.AttendanceDAO;
+import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
+import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
+import com.mycompany.schoolmanagementproject.manager.CourseManager;
 import com.mycompany.schoolmanagementproject.model.AttendanceRecord;
+import com.mycompany.schoolmanagementproject.model.Course;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.regex.Pattern;
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 
 public class AttendanceBranch extends JFrame implements ActionListener {
 
-    private AttendanceManager attendanceManager;
-    private ArrayList<AttendanceRecord> attendanceList; // Explicit ArrayList storage
+    private JButton students, courses, grades, transcript, report, attendance;
+    private JButton btnLoad, btnSave, btnSearch, btnMarkAll, btnToday;
 
+    private JComboBox<String> cmbSemester, cmbCourse, cmbSection;
+    private JTextField txtDate, txtSearch;
+    private JLabel crestLogo, lblSummary;
 
-    JButton students, courses, grades, transcript, report, attendance;
-    
+    private DefaultTableModel tableModel;
+    private JTable table;
+    private JScrollPane scrollPane;
+    private TableRowSorter<DefaultTableModel> rowSorter;
 
-    JButton searchBtn, saveBtn, loadStudentsBtn;
-
-
-    JComboBox<String> semesterBox;
-    JComboBox<String> classBox;
-    JComboBox<String> sectionBox;
-    JTextField dateInput, searchInput;
-
-
-    JPanel panelTitle, panelControls;
-    JLabel title;
-
-
-    DefaultTableModel tableModel;
-    JTable table;
-    JScrollPane scrollPane;
+    private CourseManager courseManager = new CourseManager();
+    private AttendanceDAO attendanceDAO = new AttendanceDAO();
+    private ArrayList<AttendanceRecord> currentRecords = new ArrayList<>();
 
     public AttendanceBranch() {
-    
         setTitle("School Management System - Attendance");
         setSize(1000, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
         setLayout(null);
-        
-        attendanceManager = new AttendanceManager();
-        attendanceList = new ArrayList<>();
+        setLocationRelativeTo(null);
+
+        setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
+
+        crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
+        crestLogo.setBounds(485, 0, 120, 120);
+        add(crestLogo);
 
         students = new JButton("Students");
-        students.setBounds(20, 30, 150, 50);
+        students.setBounds(20, 145, 150, 46);
+        HogwartsTheme.styleSidebarButton(students, false);
         add(students);
 
         courses = new JButton("Courses");
-        courses.setBounds(20, 90, 150, 50);
+        courses.setBounds(20, 200, 150, 46);
+        HogwartsTheme.styleSidebarButton(courses, false);
         add(courses);
 
         grades = new JButton("Grades");
-        grades.setBounds(20, 150, 150, 50);
+        grades.setBounds(20, 255, 150, 46);
+        HogwartsTheme.styleSidebarButton(grades, false);
         add(grades);
 
         transcript = new JButton("Transcript");
-        transcript.setBounds(20, 210, 150, 50);
+        transcript.setBounds(20, 310, 150, 46);
+        HogwartsTheme.styleSidebarButton(transcript, false);
         add(transcript);
 
         report = new JButton("Report");
-        report.setBounds(20, 270, 150, 50);
+        report.setBounds(20, 365, 150, 46);
+        HogwartsTheme.styleSidebarButton(report, false);
         add(report);
 
         attendance = new JButton("Attendance");
-        attendance.setBounds(20, 330, 150, 50);
+        attendance.setBounds(20, 420, 150, 46);
+        HogwartsTheme.styleSidebarButton(attendance, true);
         add(attendance);
 
-        title = new JLabel("Student Attendance Management");
-        title.setBounds(20, 0, 250, 30);
-        title.setFont(new Font("Arial", Font.BOLD, 14));
-
-        panelTitle = new JPanel();
-        panelTitle.setBackground(Color.PINK);
-        panelTitle.setBounds(180, 30, 780, 30);
-        panelTitle.setLayout(null);
+        JPanel panelTitle = HogwartsTheme.createBannerPanel();
+        panelTitle.setBounds(180, 135, 780, 30);
+        JLabel title = new JLabel("Student Attendance Management");
+        title.setBounds(20, 0, 320, 30);
+        HogwartsTheme.styleBannerTitle(title);
         panelTitle.add(title);
         add(panelTitle);
 
-  
-        panelControls = new JPanel();
-        panelControls.setBounds(180, 70, 780, 95);
-        panelControls.setLayout(null);
-        panelControls.setBackground(Color.LIGHT_GRAY);
+        JPanel controlCard = HogwartsTheme.createCardPanel();
+        controlCard.setBounds(180, 172, 780, 88);
 
-        JLabel semesterLabel = new JLabel("Semester:");
-        semesterLabel.setBounds(10, 5, 80, 20);
-        panelControls.add(semesterLabel);
+        JLabel lblSem = new JLabel("Semester:");
+        lblSem.setBounds(15, 10, 65, 24);
+        controlCard.add(lblSem);
 
-        semesterBox = new JComboBox<>(new String[]{"1st Semester", "2nd Semester"});
-        semesterBox.setBounds(10, 25, 120, 25);
-        panelControls.add(semesterBox);
+        cmbSemester = new JComboBox<>(new String[]{"1st Semester", "2nd Semester", "Summer"});
+        cmbSemester.setBounds(82, 10, 115, 24);
+        controlCard.add(cmbSemester);
 
-        JLabel coursesLabel = new JLabel("Course:");
-        coursesLabel.setBounds(140, 5, 70, 20);
-        panelControls.add(coursesLabel);
+        JLabel lblCourse = new JLabel("Course:");
+        lblCourse.setBounds(207, 10, 52, 24);
+        controlCard.add(lblCourse);
 
-     
-        classBox = new JComboBox<>();
-        loadDynamicCourses();
-        classBox.setBounds(140, 25, 180, 25);
-        panelControls.add(classBox);
+        cmbCourse = new JComboBox<>();
+        cmbCourse.setBounds(260, 10, 145, 24);
+        loadCourseDropdown();
+        controlCard.add(cmbCourse);
 
-        JLabel sectionLabel = new JLabel("Section:");
-        sectionLabel.setBounds(330, 5, 70, 20);
-        panelControls.add(sectionLabel);
+        JLabel lblSection = new JLabel("Section:");
+        lblSection.setBounds(415, 10, 52, 24);
+        controlCard.add(lblSection);
 
-        sectionBox = new JComboBox<>(new String[]{"2-1", "2-2"});
-        sectionBox.setBounds(330, 25, 80, 25);
-        panelControls.add(sectionBox);
+        cmbSection = new JComboBox<>(new String[]{"2-1", "2-2", "2-3", "All"});
+        cmbSection.setBounds(468, 10, 72, 24);
+        controlCard.add(cmbSection);
 
-        JLabel dateLabel = new JLabel("Date (YYYY-MM-DD):");
-        dateLabel.setBounds(420, 5, 140, 20);
-        panelControls.add(dateLabel);
+        JLabel lblDate = new JLabel("Date:");
+        lblDate.setBounds(550, 10, 38, 24);
+        controlCard.add(lblDate);
 
-        dateInput = new JTextField(LocalDate.now().toString());
-        dateInput.setBounds(420, 25, 120, 25);
-        panelControls.add(dateInput);
+        txtDate = new JTextField(LocalDate.now().toString());
+        txtDate.setBounds(590, 10, 96, 24);
+        controlCard.add(txtDate);
 
-        loadStudentsBtn = new JButton("Load Class");
-        loadStudentsBtn.setBounds(550, 25, 100, 25);
-        loadStudentsBtn.addActionListener(this);
-        panelControls.add(loadStudentsBtn);
+        btnToday = new JButton("Today");
+        btnToday.setBounds(693, 10, 72, 24);
+        HogwartsTheme.styleActionButton(btnToday);
+        btnToday.addActionListener(this);
+        controlCard.add(btnToday);
 
-        saveBtn = new JButton("Save Attendance");
-        saveBtn.setBounds(655, 25, 120, 25);
-        saveBtn.addActionListener(this);
-        panelControls.add(saveBtn);
+        JLabel lblSearch = new JLabel("Search:");
+        lblSearch.setBounds(15, 46, 52, 26);
+        controlCard.add(lblSearch);
 
-        searchInput = new JTextField();
-        searchInput.setBounds(10, 60, 200, 25);
-        panelControls.add(searchInput);
+        txtSearch = new JTextField();
+        txtSearch.setBounds(70, 46, 175, 26);
+        txtSearch.setToolTipText("Live filter by Student ID or Name (Enter to jump)");
+        txtSearch.addActionListener(e -> performBinarySearchJump());
+        controlCard.add(txtSearch);
 
-        searchBtn = new JButton("Binary Search");
-        searchBtn.setBounds(215, 60, 120, 25);
-        searchBtn.addActionListener(this);
-        panelControls.add(searchBtn);
+        btnSearch = new JButton("Binary Search");
+        btnSearch.setBounds(252, 46, 118, 26);
+        HogwartsTheme.styleActionButton(btnSearch);
+        btnSearch.addActionListener(this);
+        controlCard.add(btnSearch);
 
-        add(panelControls);
+        btnLoad = new JButton("Load Class");
+        btnLoad.setBounds(378, 46, 110, 26);
+        HogwartsTheme.styleActionButton(btnLoad);
+        btnLoad.addActionListener(this);
+        controlCard.add(btnLoad);
 
- 
-        String[] columns = {"Student Name", "Student ID", "Attendance Status (Present / Late / Absent)"};
-        tableModel = new DefaultTableModel(columns, 0);
+        btnMarkAll = new JButton("Mark All Present");
+        btnMarkAll.setBounds(496, 46, 128, 26);
+        HogwartsTheme.styleActionButton(btnMarkAll);
+        btnMarkAll.addActionListener(this);
+        controlCard.add(btnMarkAll);
+
+        btnSave = new JButton("Save Attendance");
+        btnSave.setBounds(632, 46, 133, 26);
+        HogwartsTheme.styleActionButton(btnSave);
+        btnSave.addActionListener(this);
+        controlCard.add(btnSave);
+
+        add(controlCard);
+
+        JPanel summaryCard = HogwartsTheme.createCardPanel();
+        summaryCard.setBounds(180, 268, 780, 36);
+
+        lblSummary = new JLabel("Total: 0   |   Present: 0   |   Late: 0   |   Absent: 0   |   Attendance Rate: 0.0%");
+        lblSummary.setBounds(15, 6, 750, 24);
+        lblSummary.setFont(new Font("Georgia", Font.BOLD, 13));
+        summaryCard.add(lblSummary);
+        add(summaryCard);
+
+        String[] columns = {"Student ID", "Student Name", "Section", "Date", "Attendance Status"};
+        tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int col) {
+                return col == 4;
+            }
+        };
 
         table = new JTable(tableModel);
-        table.setRowHeight(25);
-
- 
-        JComboBox<String> statusCmb = new JComboBox<>(new String[]{"Present", "Late", "Absent"});
-        table.getColumnModel().getColumn(2).setCellEditor(new DefaultCellEditor(statusCmb));
+        rowSorter = new TableRowSorter<>(tableModel);
+        table.setRowSorter(rowSorter);
 
         scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(180, 175, 780, 470);
+        scrollPane.setBounds(180, 312, 780, 332);
+        HogwartsTheme.styleTable(table, scrollPane);
         add(scrollPane);
 
+        JComboBox<String> statusEditor = new JComboBox<>(new String[]{"Present", "Late", "Absent"});
+        table.getColumnModel().getColumn(4).setCellEditor(new DefaultCellEditor(statusEditor));
 
-        //add action listeners
+        table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(SwingConstants.CENTER);
+                setFont(getFont().deriveFont(Font.BOLD));
+                String status = (value != null) ? value.toString() : "";
+                if ("Present".equalsIgnoreCase(status)) {
+                    c.setForeground(new Color(85, 215, 130));
+                } else if ("Late".equalsIgnoreCase(status)) {
+                    c.setForeground(new Color(240, 195, 75));
+                } else if ("Absent".equalsIgnoreCase(status)) {
+                    c.setForeground(new Color(235, 95, 95));
+                }
+                return c;
+            }
+        });
+
+        tableModel.addTableModelListener(e -> updateSummaryStats());
+
+        txtSearch.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { applyLiveFilter(); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { applyLiveFilter(); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { applyLiveFilter(); }
+        });
+
+        HogwartsTheme.applyComponentTheme(getContentPane());
+        lblSummary.setForeground(HogwartsTheme.SOFT_GOLD);
+
         students.addActionListener(this);
         courses.addActionListener(this);
         grades.addActionListener(this);
         transcript.addActionListener(this);
         report.addActionListener(this);
         attendance.addActionListener(this);
-    }
 
-  
+        loadClassList();
+    }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-     
-        if (e.getSource() == students) {
+        if (e.getSource() == btnToday) {
+            txtDate.setText(LocalDate.now().toString());
+        } else if (e.getSource() == btnLoad) {
+            loadClassList();
+        } else if (e.getSource() == btnSearch) {
+            performBinarySearchJump();
+        } else if (e.getSource() == btnMarkAll) {
+            if (table.isEditing()) table.getCellEditor().stopCellEditing();
+            for (int i = 0; i < tableModel.getRowCount(); i++) {
+                tableModel.setValueAt("Present", i, 4);
+            }
+            updateSummaryStats();
+        } else if (e.getSource() == btnSave) {
+            saveAttendanceToDatabase();
+        } else if (e.getSource() == students) {
             new StudentBranch().setVisible(true);
             this.dispose();
         } else if (e.getSource() == courses) {
@@ -194,92 +272,158 @@ public class AttendanceBranch extends JFrame implements ActionListener {
             new ReportBranch().setVisible(true);
             this.dispose();
         }
-
-       
-        if (e.getSource() == loadStudentsBtn) {
-            if (classBox.getSelectedItem() == null) {
-                JOptionPane.showMessageDialog(this, "No courses available.");
-                return;
-            }
-
-            String selectedCourse = classBox.getSelectedItem().toString();
-            String date = dateInput.getText().trim();
-
-            attendanceList = attendanceManager.getStudentsForCourse(selectedCourse, date);
-            refreshTable(attendanceList);
-
-            if (attendanceList.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "No students are currently enrolled in " + selectedCourse + ".");
-            }
-        }
-
-     
-        if (e.getSource() == saveBtn) {
-            if (tableModel.getRowCount() == 0) {
-                JOptionPane.showMessageDialog(this, "Table is empty. Please click 'Load Class' first.");
-                return;
-            }
-
-
-            if (table.isEditing()) {
-                table.getCellEditor().stopCellEditing();
-            }
-
-            String course = classBox.getSelectedItem().toString();
-            String date = dateInput.getText().trim();
-
-            ArrayList<AttendanceRecord> records = new ArrayList<>();
-            for (int r = 0; r < tableModel.getRowCount(); r++) {
-                String name = tableModel.getValueAt(r, 0).toString();
-                String id = tableModel.getValueAt(r, 1).toString();
-                String status = tableModel.getValueAt(r, 2).toString();
-                records.add(new AttendanceRecord(name, id, course, date, status));
-            }
-
-            if (attendanceManager.saveAttendance(records)) {
-                JOptionPane.showMessageDialog(this, "Attendance records saved successfully to database!");
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to save attendance.");
-            }
-        }
-
-   
-        if (e.getSource() == searchBtn) {
-            String query = searchInput.getText().trim();
-            if (query.isEmpty() || attendanceList.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please load a class and type a student name to search.");
-                return;
-            }
-
-
-            attendanceManager.sortAttendanceByName(attendanceList);
-            refreshTable(attendanceList);
-
-
-            int foundIndex = attendanceManager.binarySearchByName(attendanceList, query);
-
-            if (foundIndex != -1) {
-         
-                table.setRowSelectionInterval(foundIndex, foundIndex);
-                table.scrollRectToVisible(table.getCellRect(foundIndex, 0, true));
-                JOptionPane.showMessageDialog(this, "Student '" + query + "' found via Binary Search at sorted index [" + foundIndex + "]!");
-            } else {
-                JOptionPane.showMessageDialog(this, "Student '" + query + "' not found in this class (Binary Search).");
-            }
-        }
     }
-      private void loadDynamicCourses() {
-        classBox.removeAllItems();
-        ArrayList<String> coursesList = StudentManager.getAvailableCourses();
-        for (String c : coursesList) {
-            classBox.addItem(c);
+
+    private void loadCourseDropdown() {
+        cmbCourse.removeAllItems();
+        for (Course c : courseManager.getAllCourses()) {
+            cmbCourse.addItem(c.getcName());
         }
     }
 
-    private void refreshTable(ArrayList<AttendanceRecord> list) {
+    private void applyLiveFilter() {
+        String text = txtSearch.getText().trim();
+        if (text.isEmpty()) {
+            rowSorter.setRowFilter(null);
+        } else {
+            rowSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(text), 0, 1));
+        }
+    }
+
+    private void loadClassList() {
+        if (cmbCourse.getSelectedItem() == null) return;
+
+        String selectedCourse = cmbCourse.getSelectedItem().toString();
+        String section = (cmbSection.getSelectedItem() != null) ? cmbSection.getSelectedItem().toString() : "2-1";
+        String date = txtDate.getText().trim();
+
+        currentRecords = attendanceDAO.getStudentsByCourse(selectedCourse, date);
         tableModel.setRowCount(0);
-        for (AttendanceRecord r : list) {
-            tableModel.addRow(new Object[]{r.getStudentName(), r.getStudentId(), r.getStatus()});
+
+        for (AttendanceRecord r : currentRecords) {
+            tableModel.addRow(new Object[]{
+                r.getStudentId(),
+                r.getStudentName(),
+                section,
+                r.getDate(),
+                r.getStatus()
+            });
         }
+        updateSummaryStats();
+    }
+
+    private void saveAttendanceToDatabase() {
+        if (table.isEditing()) table.getCellEditor().stopCellEditing();
+
+        if (cmbCourse.getSelectedItem() == null || tableModel.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "No class records loaded to save.");
+            return;
+        }
+
+        String courseName = cmbCourse.getSelectedItem().toString();
+        String date = txtDate.getText().trim();
+        ArrayList<AttendanceRecord> recordsToSave = new ArrayList<>();
+
+        for (int i = 0; i < tableModel.getRowCount(); i++) {
+            String studentId = tableModel.getValueAt(i, 0).toString();
+            String studentName = tableModel.getValueAt(i, 1).toString();
+            String status = tableModel.getValueAt(i, 4).toString();
+            recordsToSave.add(new AttendanceRecord(studentName, studentId, courseName, date, status));
+        }
+
+        if (attendanceDAO.saveAttendanceList(recordsToSave)) {
+            JOptionPane.showMessageDialog(this,
+                    "Attendance saved to database for " + recordsToSave.size() + " student(s) on " + date + "!");
+        } else {
+            JOptionPane.showMessageDialog(this, "Database Error: Could not save attendance.", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void updateSummaryStats() {
+        int total = tableModel.getRowCount();
+        int present = 0, late = 0, absent = 0;
+
+        for (int i = 0; i < total; i++) {
+            Object val = tableModel.getValueAt(i, 4);
+            String status = (val != null) ? val.toString() : "";
+            if ("Present".equalsIgnoreCase(status)) present++;
+            else if ("Late".equalsIgnoreCase(status)) late++;
+            else if ("Absent".equalsIgnoreCase(status)) absent++;
+        }
+
+        double rate = (total > 0) ? ((present + late * 0.5) / total) * 100.0 : 0.0;
+        lblSummary.setText(String.format(
+                "Total: %d   |   Present: %d   |   Late: %d   |   Absent: %d   |   Attendance Rate: %.1f%%",
+                total, present, late, absent, rate
+        ));
+    }
+
+    private void performBinarySearchJump() {
+        String query = txtSearch.getText().trim();
+        if (query.isEmpty()) {
+            rowSorter.setRowFilter(null);
+            return;
+        }
+
+        rowSorter.setRowFilter(null);
+
+        ArrayList<AttendanceRecord> sorted = new ArrayList<>(currentRecords);
+        int idx = binarySearchByName(sorted, query);
+        AttendanceRecord found = (idx != -1) ? sorted.get(idx) : null;
+
+        if (found == null) {
+            idx = binarySearchById(sorted, query);
+            if (idx != -1) found = sorted.get(idx);
+        }
+
+        if (found == null) {
+            String qLower = query.toLowerCase();
+            for (AttendanceRecord r : currentRecords) {
+                if (r.getStudentId().toLowerCase().contains(qLower)
+                        || r.getStudentName().toLowerCase().contains(qLower)) {
+                    found = r;
+                    break;
+                }
+            }
+        }
+
+        if (found != null) {
+            for (int row = 0; row < table.getRowCount(); row++) {
+                if (table.getValueAt(row, 0).toString().equalsIgnoreCase(found.getStudentId())) {
+                    table.setRowSelectionInterval(row, row);
+                    table.scrollRectToVisible(table.getCellRect(row, 0, true));
+                    break;
+                }
+            }
+            JOptionPane.showMessageDialog(this, "Found: " + found.getStudentName() + " (" + found.getStudentId() + ")");
+        } else {
+            JOptionPane.showMessageDialog(this, "No student found in this class matching \"" + query + "\".");
+        }
+    }
+
+    private int binarySearchByName(ArrayList<AttendanceRecord> list, String target) {
+        list.sort((a, b) -> a.getStudentName().compareToIgnoreCase(b.getStudentName()));
+        int low = 0, high = list.size() - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            int cmp = list.get(mid).getStudentName().compareToIgnoreCase(target);
+            if (cmp == 0) return mid;
+            if (cmp < 0) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
+    }
+
+    private int binarySearchById(ArrayList<AttendanceRecord> list, String target) {
+        list.sort((a, b) -> a.getStudentId().compareToIgnoreCase(b.getStudentId()));
+        int low = 0, high = list.size() - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            int cmp = list.get(mid).getStudentId().compareToIgnoreCase(target);
+            if (cmp == 0) return mid;
+            if (cmp < 0) low = mid + 1;
+            else high = mid - 1;
+        }
+        return -1;
     }
 }

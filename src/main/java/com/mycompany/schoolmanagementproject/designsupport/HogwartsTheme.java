@@ -1,5 +1,6 @@
-package com.mycompany.schoolmanagementproject.gui;
+package com.mycompany.schoolmanagementproject.designsupport;
 
+import com.mycompany.schoolmanagementproject.designsupport.GradientPanel;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
