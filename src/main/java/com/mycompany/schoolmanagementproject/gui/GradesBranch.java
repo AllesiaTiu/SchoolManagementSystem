@@ -48,42 +48,40 @@ public class GradesBranch extends JFrame implements ActionListener {
 
         allStudents = new ArrayList<>();
 
-        // --- Sidebar Navigation ---
+        crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
+        crestLogo.setBounds(485, 0, 120, 120);
+        add(crestLogo);
+
         students = new JButton("Students");
-        students.setBounds(20, 30, 150, 50);
+        students.setBounds(20, 145, 150, 46);
         HogwartsTheme.styleSidebarButton(students, false);
         add(students);
 
         courses = new JButton("Courses");
-        courses.setBounds(20, 90, 150, 50);
+        courses.setBounds(20, 200, 150, 46);
         HogwartsTheme.styleSidebarButton(courses, false);
         add(courses);
 
         grades = new JButton("Grades");
-        grades.setBounds(20, 150, 150, 50);
+        grades.setBounds(20, 255, 150, 46);
         HogwartsTheme.styleSidebarButton(grades, true);
         add(grades);
 
         transcript = new JButton("Transcript");
-        transcript.setBounds(20, 210, 150, 50);
+        transcript.setBounds(20, 310, 150, 46);
         HogwartsTheme.styleSidebarButton(transcript, false);
         add(transcript);
 
         report = new JButton("Report");
-        report.setBounds(20, 270, 150, 50);
+        report.setBounds(20, 365, 150, 46);
         HogwartsTheme.styleSidebarButton(report, false);
         add(report);
 
         attendance = new JButton("Attendance");
-        attendance.setBounds(20, 330, 150, 50);
+        attendance.setBounds(20, 420, 150, 46);
         HogwartsTheme.styleSidebarButton(attendance, false);
         add(attendance);
 
-        crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
-        crestLogo.setBounds(35, 430, 120, 120);
-        add(crestLogo);
-
-        // --- Top Management Card ---
         panelTitle = HogwartsTheme.createBannerPanel();
         panelTitle.setBounds(0, 0, 780, 30);
 
@@ -93,48 +91,48 @@ public class GradesBranch extends JFrame implements ActionListener {
         panelTitle.add(title);
 
         studentLbl = new JLabel("Select Student:");
-        studentLbl.setBounds(25, 44, 115, 26);
+        studentLbl.setBounds(25, 42, 115, 26);
 
         studentCmb = new JComboBox<>();
-        studentCmb.setBounds(145, 44, 310, 26);
+        studentCmb.setBounds(145, 42, 310, 26);
         studentCmb.setBorder(BorderFactory.createLineBorder(HogwartsTheme.ANTIQUE_GOLD, 1));
         studentCmb.addActionListener(this);
 
         courseLbl = new JLabel("Enrolled Course:");
-        courseLbl.setBounds(25, 80, 115, 26);
+        courseLbl.setBounds(25, 76, 115, 26);
 
         courseCmb = new JComboBox<>();
-        courseCmb.setBounds(145, 80, 310, 26);
+        courseCmb.setBounds(145, 76, 310, 26);
         courseCmb.setBorder(BorderFactory.createLineBorder(HogwartsTheme.ANTIQUE_GOLD, 1));
         courseCmb.addActionListener(this);
 
         scoreLbl = new JLabel("Score:");
-        scoreLbl.setBounds(25, 116, 115, 26);
+        scoreLbl.setBounds(25, 110, 115, 26);
 
         scoreInput = new JTextField();
-        scoreInput.setBounds(145, 116, 310, 26);
+        scoreInput.setBounds(145, 110, 310, 26);
 
         addBtn = new JButton("Add");
-        addBtn.setBounds(25, 155, 100, 36);
+        addBtn.setBounds(25, 150, 100, 36);
         HogwartsTheme.styleActionButton(addBtn);
 
         updBtn = new JButton("Update");
-        updBtn.setBounds(135, 155, 100, 36);
+        updBtn.setBounds(135, 150, 100, 36);
         HogwartsTheme.styleActionButton(updBtn);
 
         deleteBtn = new JButton("Delete");
-        deleteBtn.setBounds(245, 155, 100, 36);
+        deleteBtn.setBounds(245, 150, 100, 36);
         HogwartsTheme.styleActionButton(deleteBtn);
 
         computeAve = new JButton("Average");
-        computeAve.setBounds(355, 155, 100, 36);
+        computeAve.setBounds(355, 150, 100, 36);
         HogwartsTheme.styleActionButton(computeAve);
 
-        bannerLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_banner.png", 230, 152));
-        bannerLogo.setBounds(505, 40, 230, 152);
+        bannerLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_banner.png", 230, 150));
+        bannerLogo.setBounds(505, 38, 230, 150);
 
         panelInputs = HogwartsTheme.createCardPanel();
-        panelInputs.setBounds(180, 30, 780, 205);
+        panelInputs.setBounds(180, 135, 780, 200);
         panelInputs.add(panelTitle);
         panelInputs.add(studentLbl);
         panelInputs.add(studentCmb);
@@ -149,9 +147,8 @@ public class GradesBranch extends JFrame implements ActionListener {
         panelInputs.add(bannerLogo);
         add(panelInputs);
 
-        // --- Table Header + Search Toolbar Card ---
         listToolbar = HogwartsTheme.createCardPanel();
-        listToolbar.setBounds(180, 245, 780, 42);
+        listToolbar.setBounds(180, 345, 780, 42);
 
         gradesListTitle = new JLabel("Students Overall GWA Summary");
         gradesListTitle.setBounds(15, 6, 440, 30);
@@ -175,7 +172,6 @@ public class GradesBranch extends JFrame implements ActionListener {
 
         add(listToolbar);
 
-        // --- Main Grades Table ---
         tableModel = new DefaultTableModel(new String[]{"Student ID", "Student Name", "Overall GWA", "Standing"}, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
@@ -185,7 +181,7 @@ public class GradesBranch extends JFrame implements ActionListener {
 
         table = new JTable(tableModel);
         scrollPane = new JScrollPane(table);
-        scrollPane.setBounds(180, 297, 780, 340);
+        scrollPane.setBounds(180, 395, 780, 250);
         HogwartsTheme.styleTable(table, scrollPane);
         add(scrollPane);
 
@@ -211,11 +207,9 @@ public class GradesBranch extends JFrame implements ActionListener {
                 if (row == -1) return;
 
                 if (getSelectedStudentId() == null) {
-                    // Clicking a student in the Overall GWA Summary opens that student's course table!
                     String selectedId = tableModel.getValueAt(row, 0).toString();
                     selectStudentInDropdown(selectedId);
                 } else {
-                    // Personal student mode: [Enrolled Course, Score, Remarks]
                     String selectedCourse = tableModel.getValueAt(row, 0).toString();
                     String score = tableModel.getValueAt(row, 1).toString();
 
@@ -258,7 +252,6 @@ public class GradesBranch extends JFrame implements ActionListener {
             this.dispose();
         }
 
-        
         if (e.getSource() == searchBtn) {
             String query = searchTxt.getText().trim();
             if (query.isEmpty()) {
@@ -282,7 +275,6 @@ public class GradesBranch extends JFrame implements ActionListener {
             }
         }
 
-      
         if (e.getSource() == addBtn) {
             String id = getSelectedStudentId();
             if (id == null) {
@@ -319,7 +311,6 @@ public class GradesBranch extends JFrame implements ActionListener {
             }
         }
 
-       
         if (e.getSource() == updBtn) {
             String id = getSelectedStudentId();
             if (id == null || courseCmb.getSelectedItem() == null
@@ -346,7 +337,6 @@ public class GradesBranch extends JFrame implements ActionListener {
             }
         }
 
-       
         if (e.getSource() == deleteBtn) {
             String currentStudentId = getSelectedStudentId();
             if (currentStudentId == null) {
@@ -374,7 +364,6 @@ public class GradesBranch extends JFrame implements ActionListener {
             }
         }
 
-     
         if (e.getSource() == computeAve) {
             String id = getSelectedStudentId();
             if (id == null) {
@@ -391,8 +380,6 @@ public class GradesBranch extends JFrame implements ActionListener {
             }
         }
     }
-
-   
 
     private void loadStudentDropdown() {
         studentCmb.removeActionListener(this);
@@ -482,7 +469,6 @@ public class GradesBranch extends JFrame implements ActionListener {
         String studentId = getSelectedStudentId();
 
         if (studentId == null) {
-            
             gradesListTitle.setText("Students Overall GWA Summary");
             tableModel.setColumnIdentifiers(new String[]{"Student ID", "Student Name", "Overall GWA", "Standing"});
             tableModel.setRowCount(0);
@@ -497,7 +483,6 @@ public class GradesBranch extends JFrame implements ActionListener {
                 });
             }
         } else {
-           
             Student s = findStudentObj(studentId);
             String name = (s != null) ? s.getName() : studentId;
             String gwaText = (s != null && s.getGwa() > 0.0) ? String.format("%.2f", s.getGwa()) : "N/A";
