@@ -1,5 +1,7 @@
 package com.mycompany.schoolmanagementproject.gui;
 
+import com.mycompany.schoolmanagementproject.datastructures.BinarySearch;
+import com.mycompany.schoolmanagementproject.datastructures.LinearSearch;
 import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
 import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
 import com.mycompany.schoolmanagementproject.manager.GradesManager;
@@ -17,25 +19,20 @@ import javax.swing.table.DefaultTableModel;
 
 public class GradesBranch extends JFrame implements ActionListener {
 
-    private GradesManager gradesManager = new GradesManager();
+    private GradesManager gradesManager;
     private ArrayList<Student> allStudents;
 
-    JButton students, courses, grades, transcript, report, attendance;
-    JButton addBtn, updBtn, deleteBtn, computeAve;
+    private JButton students, courses, grades, transcript, report, attendance;
+    private JButton addBtn, updBtn, deleteBtn, computeAve, searchBtn;
 
-    JTextField searchTxt;
-    JButton searchBtn;
+    private JTextField searchTxt, scoreInput;
+    private JLabel title, studentLbl, courseLbl, scoreLbl, gradesListTitle, crestLogo, bannerLogo, searchLbl;
+    private JComboBox<String> studentCmb, courseCmb;
 
-    JLabel title, studentLbl, courseLbl, scoreLbl, gradesListTitle, crestLogo, bannerLogo;
-
-    JComboBox<String> studentCmb;
-    JComboBox<String> courseCmb;
-    JTextField scoreInput;
-
-    JPanel panelInputs, panelTitle, listToolbar;
-    DefaultTableModel tableModel;
-    JTable table;
-    JScrollPane scrollPane;
+    private JPanel panelInputs, panelTitle, listToolbar;
+    private DefaultTableModel tableModel;
+    private JTable table;
+    private JScrollPane scrollPane;
 
     public GradesBranch() {
         setTitle("School Management System - Grades Branch");
@@ -46,6 +43,7 @@ public class GradesBranch extends JFrame implements ActionListener {
 
         setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
 
+        gradesManager = new GradesManager();
         allStudents = new ArrayList<>();
 
         crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
@@ -151,21 +149,22 @@ public class GradesBranch extends JFrame implements ActionListener {
         listToolbar.setBounds(180, 345, 780, 42);
 
         gradesListTitle = new JLabel("Students Overall GWA Summary");
-        gradesListTitle.setBounds(15, 6, 440, 30);
+        gradesListTitle.setBounds(15, 6, 410, 30);
         gradesListTitle.setFont(new Font("Georgia", Font.BOLD, 14));
         listToolbar.add(gradesListTitle);
 
-        JLabel searchLbl = new JLabel("Search:");
-        searchLbl.setBounds(465, 9, 55, 24);
+        searchLbl = new JLabel("ID / Name:");
+        searchLbl.setBounds(435, 9, 75, 24);
         listToolbar.add(searchLbl);
 
         searchTxt = new JTextField();
-        searchTxt.setBounds(520, 8, 145, 26);
-        searchTxt.setToolTipText("Enter Student ID or Name");
+        searchTxt.setBounds(510, 8, 135, 26);
+        searchTxt.setToolTipText("Type full/partial Student ID or Name and press Enter");
+        searchTxt.addActionListener(e -> performSmartSearch());
         listToolbar.add(searchTxt);
 
-        searchBtn = new JButton("Search");
-        searchBtn.setBounds(673, 8, 95, 26);
+        searchBtn = new JButton("Binary Search");
+        searchBtn.setBounds(652, 8, 118, 26);
         searchBtn.addActionListener(this);
         HogwartsTheme.styleActionButton(searchBtn);
         listToolbar.add(searchBtn);
@@ -194,7 +193,6 @@ public class GradesBranch extends JFrame implements ActionListener {
         attendance.addActionListener(this);
         report.addActionListener(this);
         transcript.addActionListener(this);
-
         addBtn.addActionListener(this);
         updBtn.addActionListener(this);
         deleteBtn.addActionListener(this);
@@ -207,12 +205,10 @@ public class GradesBranch extends JFrame implements ActionListener {
                 if (row == -1) return;
 
                 if (getSelectedStudentId() == null) {
-                    String selectedId = tableModel.getValueAt(row, 0).toString();
-                    selectStudentInDropdown(selectedId);
+                    selectStudentInDropdown(tableModel.getValueAt(row, 0).toString());
                 } else {
                     String selectedCourse = tableModel.getValueAt(row, 0).toString();
                     String score = tableModel.getValueAt(row, 1).toString();
-
                     courseCmb.setSelectedItem(selectedCourse);
                     scoreInput.setText(score.equals("Not Graded") ? "" : score);
                 }
@@ -227,15 +223,19 @@ public class GradesBranch extends JFrame implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == studentCmb) {
             updateCoursesForSelectedStudent();
-            return;
-        }
-
-        if (e.getSource() == courseCmb) {
+        } else if (e.getSource() == courseCmb) {
             checkAndPreloadGrade();
-            return;
-        }
-
-        if (e.getSource() == courses) {
+        } else if (e.getSource() == searchBtn) {
+            performSmartSearch();
+        } else if (e.getSource() == addBtn) {
+            addGrade();
+        } else if (e.getSource() == updBtn) {
+            updateGrade();
+        } else if (e.getSource() == deleteBtn) {
+            deleteGrade();
+        } else if (e.getSource() == computeAve) {
+            computeAverage();
+        } else if (e.getSource() == courses) {
             new CourseBranch().setVisible(true);
             this.dispose();
         } else if (e.getSource() == students) {
@@ -251,83 +251,49 @@ public class GradesBranch extends JFrame implements ActionListener {
             new TranscriptBranch().setVisible(true);
             this.dispose();
         }
+    }
 
-        if (e.getSource() == searchBtn) {
-            String query = searchTxt.getText().trim();
-            if (query.isEmpty()) {
-                studentCmb.setSelectedIndex(0);
-                refreshTable();
-                return;
-            }
-
-            allStudents = StudentManager.getAllStudents();
-            int idx = binarySearchStudentById(allStudents, query);
-            if (idx == -1) {
-                idx = binarySearchStudentByName(allStudents, query);
-            }
-
-            if (idx != -1) {
-                Student found = allStudents.get(idx);
-                showStudentDetailsPopup(found);
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "No student found matching '" + query + "'.\n(Try exact Student ID or Full Name)");
-            }
+    private void addGrade() {
+        String id = getSelectedStudentId();
+        if (id == null) {
+            JOptionPane.showMessageDialog(this, "Please select a student first.");
+            return;
+        }
+        if (courseCmb.getSelectedItem() == null || courseCmb.getSelectedItem().toString().startsWith("--")) {
+            JOptionPane.showMessageDialog(this, "This student has no enrolled subjects to grade.");
+            return;
         }
 
-        if (e.getSource() == addBtn) {
-            String id = getSelectedStudentId();
-            if (id == null) {
-                JOptionPane.showMessageDialog(this, "Please select a student first.");
-                return;
-            }
+        String course = courseCmb.getSelectedItem().toString();
+        String scoreStr = scoreInput.getText().trim();
+        if (scoreStr.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid score.");
+            return;
+        }
 
-            if (courseCmb.getSelectedItem() == null || courseCmb.getSelectedItem().toString().startsWith("--")) {
-                JOptionPane.showMessageDialog(this, "This student has no enrolled subjects to grade.");
-                return;
-            }
-
-            String course = courseCmb.getSelectedItem().toString();
-            String scoreStr = scoreInput.getText().trim();
-
-            if (scoreStr.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Please enter a valid score.");
-                return;
-            }
-
-            double scoreVal;
-            try {
-                scoreVal = Double.parseDouble(scoreStr);
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Score must be a valid number.");
-                return;
-            }
-
-            Grades newGrade = new Grades(id, course, scoreVal);
-            if (gradesManager.addGrade(newGrade)) {
+        try {
+            double scoreVal = Double.parseDouble(scoreStr);
+            if (gradesManager.addGrade(new Grades(id, course, scoreVal))) {
                 gradesManager.calculateGWA(id);
                 refreshTable();
                 JOptionPane.showMessageDialog(this, "Grade saved & GWA automatically updated!");
             }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Score must be a valid number.");
+        }
+    }
+
+    private void updateGrade() {
+        String id = getSelectedStudentId();
+        if (id == null || courseCmb.getSelectedItem() == null
+                || courseCmb.getSelectedItem().toString().startsWith("--")) {
+            JOptionPane.showMessageDialog(this, "Select a student and enrolled course to update.");
+            return;
         }
 
-        if (e.getSource() == updBtn) {
-            String id = getSelectedStudentId();
-            if (id == null || courseCmb.getSelectedItem() == null
-                    || courseCmb.getSelectedItem().toString().startsWith("--")) {
-                JOptionPane.showMessageDialog(this, "Select a student and enrolled course to update.");
-                return;
-            }
-
-            String course = courseCmb.getSelectedItem().toString();
-            double newScore;
-            try {
-                newScore = Double.parseDouble(scoreInput.getText().trim());
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Score must be a valid number.");
-                return;
-            }
-
+        String course = courseCmb.getSelectedItem().toString();
+        try {
+            double newScore = Double.parseDouble(scoreInput.getText().trim());
             if (gradesManager.updateGrade(id, course, newScore)) {
                 gradesManager.calculateGWA(id);
                 refreshTable();
@@ -335,48 +301,101 @@ public class GradesBranch extends JFrame implements ActionListener {
             } else {
                 JOptionPane.showMessageDialog(this, "Failed to update grade.");
             }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Score must be a valid number.");
+        }
+    }
+
+    private void deleteGrade() {
+        String currentStudentId = getSelectedStudentId();
+        if (currentStudentId == null) {
+            JOptionPane.showMessageDialog(this, "Please click a student first to view and delete their course grade.");
+            return;
         }
 
-        if (e.getSource() == deleteBtn) {
-            String currentStudentId = getSelectedStudentId();
-            if (currentStudentId == null) {
-                JOptionPane.showMessageDialog(this, "Please click a student first to view and delete their course grade.");
-                return;
-            }
+        int selectedRow = table.getSelectedRow();
+        String courseName = (selectedRow != -1)
+                ? tableModel.getValueAt(selectedRow, 0).toString()
+                : (courseCmb.getSelectedItem() != null ? courseCmb.getSelectedItem().toString() : "");
 
-            int selectedRow = table.getSelectedRow();
-            String courseName = (selectedRow != -1)
-                    ? tableModel.getValueAt(selectedRow, 0).toString()
-                    : (courseCmb.getSelectedItem() != null ? courseCmb.getSelectedItem().toString() : "");
-
-            if (courseName.isEmpty() || courseName.startsWith("--")) {
-                JOptionPane.showMessageDialog(this, "Select an enrolled course to delete its grade.");
-                return;
-            }
-
-            if (gradesManager.deleteGrade(currentStudentId, courseName)) {
-                gradesManager.calculateGWA(currentStudentId);
-                refreshTable();
-                scoreInput.setText("");
-                JOptionPane.showMessageDialog(this, "Grade deleted successfully!");
-            } else {
-                JOptionPane.showMessageDialog(this, "No recorded grade found for " + courseName + ".");
-            }
+        if (courseName.isEmpty() || courseName.startsWith("--")) {
+            JOptionPane.showMessageDialog(this, "Select an enrolled course to delete its grade.");
+            return;
         }
 
-        if (e.getSource() == computeAve) {
-            String id = getSelectedStudentId();
-            if (id == null) {
-                JOptionPane.showMessageDialog(this, "Please select a student first.");
-                return;
-            }
+        if (gradesManager.deleteGrade(currentStudentId, courseName)) {
+            gradesManager.calculateGWA(currentStudentId);
+            refreshTable();
+            scoreInput.setText("");
+            JOptionPane.showMessageDialog(this, "Grade deleted successfully!");
+        } else {
+            JOptionPane.showMessageDialog(this, "No recorded grade found for " + courseName + ".");
+        }
+    }
 
-            double gwa = gradesManager.calculateGWA(id);
-            if (gwa > 0) {
-                refreshTable();
-                JOptionPane.showMessageDialog(this, "Student ID: " + id + "\nCalculated GWA: " + String.format("%.2f", gwa) + "\n(Updated in MySQL database!)");
-            } else {
-                JOptionPane.showMessageDialog(this, "No grades found for this student.");
+    private void computeAverage() {
+        String id = getSelectedStudentId();
+        if (id == null) {
+            JOptionPane.showMessageDialog(this, "Please select a student first.");
+            return;
+        }
+
+        double gwa = gradesManager.calculateGWA(id);
+        if (gwa > 0) {
+            refreshTable();
+            JOptionPane.showMessageDialog(this, "Student ID: " + id + "\nCalculated GWA: " + String.format("%.2f", gwa) + "\n(Updated in MySQL database!)");
+        } else {
+            JOptionPane.showMessageDialog(this, "No grades found for this student.");
+        }
+    }
+
+    private void performSmartSearch() {
+        String query = searchTxt.getText().trim();
+        if (query.isEmpty()) {
+            studentCmb.setSelectedIndex(0);
+            refreshTable();
+            return;
+        }
+
+        allStudents = StudentManager.getAllStudents();
+        int idx = BinarySearch.searchStudentById(allStudents, query);
+        if (idx == -1) {
+            idx = BinarySearch.searchStudentByName(allStudents, query);
+        }
+
+        if (idx != -1) {
+            showStudentDetailsPopup(allStudents.get(idx));
+            return;
+        }
+
+        ArrayList<Student> matches = LinearSearch.searchStudentsPartial(allStudents, query);
+        if (matches.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No student found matching \"" + query + "\".");
+        } else if (matches.size() == 1) {
+            Student found = matches.get(0);
+            searchTxt.setText(found.getID());
+            showStudentDetailsPopup(found);
+        } else {
+            String[] options = new String[matches.size()];
+            for (int i = 0; i < matches.size(); i++) {
+                options[i] = matches.get(i).getID() + " - " + matches.get(i).getName();
+            }
+            String chosen = (String) JOptionPane.showInputDialog(
+                    this,
+                    "Multiple students matched \"" + query + "\". Select one:",
+                    "Select Student",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    options,
+                    options[0]
+            );
+            if (chosen != null) {
+                String chosenId = chosen.split(" - ")[0].trim();
+                Student chosenStudent = LinearSearch.findStudentById(matches, chosenId);
+                if (chosenStudent != null) {
+                    searchTxt.setText(chosenStudent.getID());
+                    showStudentDetailsPopup(chosenStudent);
+                }
             }
         }
     }
@@ -395,17 +414,7 @@ public class GradesBranch extends JFrame implements ActionListener {
 
     private String getSelectedStudentId() {
         if (studentCmb.getSelectedIndex() <= 0) return null;
-        String item = studentCmb.getSelectedItem().toString();
-        return item.split(" - ")[0].trim();
-    }
-
-    private Student findStudentObj(String studentId) {
-        for (Student s : allStudents) {
-            if (s.getID().equalsIgnoreCase(studentId)) {
-                return s;
-            }
-        }
-        return null;
+        return studentCmb.getSelectedItem().toString().split(" - ")[0].trim();
     }
 
     private void updateCoursesForSelectedStudent() {
@@ -437,15 +446,12 @@ public class GradesBranch extends JFrame implements ActionListener {
     private void checkAndPreloadGrade() {
         String studentId = getSelectedStudentId();
         if (studentId == null || courseCmb.getSelectedItem() == null) return;
-        String selectedCourse = courseCmb.getSelectedItem().toString();
 
-        for (Grades g : gradesManager.getGradesByStudentId(studentId)) {
-            if (g.getCourseId().equalsIgnoreCase(selectedCourse)) {
-                scoreInput.setText(String.format("%.2f", g.getScore()));
-                return;
-            }
-        }
-        scoreInput.setText("");
+        Grades g = LinearSearch.findGradeByCourse(
+                gradesManager.getGradesByStudentId(studentId),
+                courseCmb.getSelectedItem().toString()
+        );
+        scoreInput.setText(g != null ? String.format("%.2f", g.getScore()) : "");
     }
 
     private void selectStudentInDropdown(String studentId) {
@@ -483,7 +489,7 @@ public class GradesBranch extends JFrame implements ActionListener {
                 });
             }
         } else {
-            Student s = findStudentObj(studentId);
+            Student s = LinearSearch.findStudentById(allStudents, studentId);
             String name = (s != null) ? s.getName() : studentId;
             String gwaText = (s != null && s.getGwa() > 0.0) ? String.format("%.2f", s.getGwa()) : "N/A";
             gradesListTitle.setText(name + " — Enrolled Courses  |  GWA: " + gwaText);
@@ -495,45 +501,14 @@ public class GradesBranch extends JFrame implements ActionListener {
             ArrayList<Grades> studentGrades = gradesManager.getGradesByStudentId(studentId);
 
             for (String cName : enrolled) {
-                String scoreStr = "Not Graded";
-                String remarks = "Pending";
-
-                for (Grades g : studentGrades) {
-                    if (g.getCourseId().equalsIgnoreCase(cName)) {
-                        scoreStr = String.format("%.2f", g.getScore());
-                        remarks = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
-                        break;
-                    }
-                }
+                Grades g = LinearSearch.findGradeByCourse(studentGrades, cName);
+                String scoreStr = (g != null) ? String.format("%.2f", g.getScore()) : "Not Graded";
+                String remarks = (g != null)
+                        ? ((g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed")
+                        : "Pending";
                 tableModel.addRow(new Object[]{cName, scoreStr, remarks});
             }
         }
-    }
-
-    private int binarySearchStudentById(ArrayList<Student> list, String targetId) {
-        list.sort((a, b) -> a.getID().compareToIgnoreCase(b.getID()));
-        int low = 0, high = list.size() - 1;
-        while (low <= high) {
-            int mid = low + (high - low) / 2;
-            int cmp = list.get(mid).getID().compareToIgnoreCase(targetId);
-            if (cmp == 0) return mid;
-            if (cmp < 0) low = mid + 1;
-            else high = mid - 1;
-        }
-        return -1;
-    }
-
-    private int binarySearchStudentByName(ArrayList<Student> list, String targetName) {
-        list.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        int low = 0, high = list.size() - 1;
-        while (low <= high) {
-            int mid = low + (high - low) / 2;
-            int cmp = list.get(mid).getName().compareToIgnoreCase(targetName);
-            if (cmp == 0) return mid;
-            if (cmp < 0) low = mid + 1;
-            else high = mid - 1;
-        }
-        return -1;
     }
 
     private void showStudentDetailsPopup(Student s) {
@@ -582,15 +557,11 @@ public class GradesBranch extends JFrame implements ActionListener {
         ArrayList<Grades> sGrades = gradesManager.getGradesByStudentId(s.getID());
 
         for (String cName : enrolled) {
-            String scoreVal = "Not Graded";
-            String remarkVal = "Pending";
-            for (Grades g : sGrades) {
-                if (g.getCourseId().equalsIgnoreCase(cName)) {
-                    scoreVal = String.format("%.2f", g.getScore());
-                    remarkVal = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
-                    break;
-                }
-            }
+            Grades g = LinearSearch.findGradeByCourse(sGrades, cName);
+            String scoreVal = (g != null) ? String.format("%.2f", g.getScore()) : "Not Graded";
+            String remarkVal = (g != null)
+                    ? ((g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed")
+                    : "Pending";
             popModel.addRow(new Object[]{cName, scoreVal, remarkVal});
         }
 

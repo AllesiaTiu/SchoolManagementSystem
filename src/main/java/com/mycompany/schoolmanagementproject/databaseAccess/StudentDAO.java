@@ -6,7 +6,6 @@ import java.util.ArrayList;
 
 public class StudentDAO {
 
-  
     public boolean insertStudent(Student student) {
         String sqlStudent = "INSERT INTO students (student_id, name, gwa) VALUES (?, ?, ?)";
         String sqlEnrollment = "INSERT INTO enrollments (student_id, course_name) VALUES (?, ?)";
@@ -14,9 +13,8 @@ public class StudentDAO {
         Connection conn = null;
         try {
             conn = DBConnection.getConnection();
-            conn.setAutoCommit(false); 
+            conn.setAutoCommit(false);
 
-          
             try (PreparedStatement psStudent = conn.prepareStatement(sqlStudent)) {
                 psStudent.setString(1, student.getID());
                 psStudent.setString(2, student.getName());
@@ -34,7 +32,7 @@ public class StudentDAO {
                 }
             }
 
-            conn.commit(); 
+            conn.commit();
             return true;
         } catch (SQLException e) {
             System.err.println("Database Insert Error: " + e.getMessage());
@@ -59,7 +57,6 @@ public class StudentDAO {
         }
     }
 
-
     public ArrayList<Student> selectAllStudents() {
         ArrayList<Student> list = new ArrayList<>();
         String sql = "SELECT student_id, name, gwa FROM students";
@@ -72,7 +69,7 @@ public class StudentDAO {
                 String id = rs.getString("student_id");
                 String name = rs.getString("name");
                 double gwa = rs.getDouble("gwa");
-                
+
                 Student s = new Student(id, name, gwa);
                 s.setEnrolledCourses(selectCoursesByStudentId(id));
                 list.add(s);
@@ -83,7 +80,6 @@ public class StudentDAO {
         }
         return list;
     }
-
 
     public ArrayList<String> selectCoursesByStudentId(String studentId) {
         ArrayList<String> courses = new ArrayList<>();
@@ -104,7 +100,6 @@ public class StudentDAO {
         return courses;
     }
 
-
     public boolean updateStudentName(String studentId, String newName) {
         String sql = "UPDATE students SET name = ? WHERE student_id = ?";
 
@@ -120,7 +115,56 @@ public class StudentDAO {
         }
     }
 
-   
+    public boolean updateStudentEnrollments(String studentId, ArrayList<String> coursesList) {
+        String deleteSql = "DELETE FROM enrollments WHERE student_id = ?";
+        String insertSql = "INSERT INTO enrollments (student_id, course_name) VALUES (?, ?)";
+
+        Connection conn = null;
+        try {
+            conn = DBConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            try (PreparedStatement deletePs = conn.prepareStatement(deleteSql)) {
+                deletePs.setString(1, studentId);
+                deletePs.executeUpdate();
+            }
+
+            if (coursesList != null && !coursesList.isEmpty()) {
+                try (PreparedStatement insertPs = conn.prepareStatement(insertSql)) {
+                    for (String courseName : coursesList) {
+                        insertPs.setString(1, studentId);
+                        insertPs.setString(2, courseName);
+                        insertPs.addBatch();
+                    }
+                    insertPs.executeBatch();
+                }
+            }
+
+            conn.commit();
+            return true;
+        } catch (SQLException e) {
+            System.err.println("DAO Error [updateStudentEnrollments]: " + e.getMessage());
+            e.printStackTrace();
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            return false;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
     public boolean deleteStudentById(String studentId) {
         String sql = "DELETE FROM students WHERE student_id = ?";
 
@@ -134,7 +178,6 @@ public class StudentDAO {
             return false;
         }
     }
-
 
     public ArrayList<String> selectAvailableCourses() {
         ArrayList<String> courses = new ArrayList<>();
@@ -151,7 +194,6 @@ public class StudentDAO {
             System.err.println("DAO Error [selectAvailableCourses]: " + e.getMessage());
             e.printStackTrace();
         }
-
 
         if (courses.isEmpty()) {
             courses.add("Programming 3");

@@ -1,6 +1,8 @@
 package com.mycompany.schoolmanagementproject.gui;
 
 import com.mycompany.schoolmanagementproject.databaseAccess.AttendanceDAO;
+import com.mycompany.schoolmanagementproject.datastructures.BinarySearch;
+import com.mycompany.schoolmanagementproject.datastructures.LinearSearch;
 import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
 import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
 import com.mycompany.schoolmanagementproject.manager.CourseManager;
@@ -26,18 +28,19 @@ public class AttendanceBranch extends JFrame implements ActionListener {
     private JButton students, courses, grades, transcript, report, attendance;
     private JButton btnLoad, btnSave, btnSearch, btnMarkAll, btnToday;
 
-    private JComboBox<String> cmbSemester, cmbCourse, cmbSection;
+    private JPanel panelTitle, controlCard, summaryCard;
+    private JLabel crestLogo, title, lblSem, lblCourse, lblSection, lblDate, lblSearch, lblSummary;
+    private JComboBox<String> cmbSemester, cmbCourse, cmbSection, statusEditor;
     private JTextField txtDate, txtSearch;
-    private JLabel crestLogo, lblSummary;
 
     private DefaultTableModel tableModel;
     private JTable table;
     private JScrollPane scrollPane;
     private TableRowSorter<DefaultTableModel> rowSorter;
 
-    private CourseManager courseManager = new CourseManager();
-    private AttendanceDAO attendanceDAO = new AttendanceDAO();
-    private ArrayList<AttendanceRecord> currentRecords = new ArrayList<>();
+    private CourseManager courseManager;
+    private AttendanceDAO attendanceDAO;
+    private ArrayList<AttendanceRecord> currentRecords;
 
     public AttendanceBranch() {
         setTitle("School Management System - Attendance");
@@ -47,6 +50,10 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         setLocationRelativeTo(null);
 
         setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
+
+        courseManager = new CourseManager();
+        attendanceDAO = new AttendanceDAO();
+        currentRecords = new ArrayList<>();
 
         crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
         crestLogo.setBounds(485, 0, 120, 120);
@@ -82,18 +89,19 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleSidebarButton(attendance, true);
         add(attendance);
 
-        JPanel panelTitle = HogwartsTheme.createBannerPanel();
+        panelTitle = HogwartsTheme.createBannerPanel();
         panelTitle.setBounds(180, 135, 780, 30);
-        JLabel title = new JLabel("Student Attendance Management");
+
+        title = new JLabel("Student Attendance Management");
         title.setBounds(20, 0, 320, 30);
         HogwartsTheme.styleBannerTitle(title);
         panelTitle.add(title);
         add(panelTitle);
 
-        JPanel controlCard = HogwartsTheme.createCardPanel();
+        controlCard = HogwartsTheme.createCardPanel();
         controlCard.setBounds(180, 172, 780, 88);
 
-        JLabel lblSem = new JLabel("Semester:");
+        lblSem = new JLabel("Semester:");
         lblSem.setBounds(15, 10, 65, 24);
         controlCard.add(lblSem);
 
@@ -101,7 +109,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         cmbSemester.setBounds(82, 10, 115, 24);
         controlCard.add(cmbSemester);
 
-        JLabel lblCourse = new JLabel("Course:");
+        lblCourse = new JLabel("Course:");
         lblCourse.setBounds(207, 10, 52, 24);
         controlCard.add(lblCourse);
 
@@ -110,7 +118,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         loadCourseDropdown();
         controlCard.add(cmbCourse);
 
-        JLabel lblSection = new JLabel("Section:");
+        lblSection = new JLabel("Section:");
         lblSection.setBounds(415, 10, 52, 24);
         controlCard.add(lblSection);
 
@@ -118,7 +126,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         cmbSection.setBounds(468, 10, 72, 24);
         controlCard.add(cmbSection);
 
-        JLabel lblDate = new JLabel("Date:");
+        lblDate = new JLabel("Date:");
         lblDate.setBounds(550, 10, 38, 24);
         controlCard.add(lblDate);
 
@@ -132,7 +140,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         btnToday.addActionListener(this);
         controlCard.add(btnToday);
 
-        JLabel lblSearch = new JLabel("Search:");
+        lblSearch = new JLabel("Search:");
         lblSearch.setBounds(15, 46, 52, 26);
         controlCard.add(lblSearch);
 
@@ -168,7 +176,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
 
         add(controlCard);
 
-        JPanel summaryCard = HogwartsTheme.createCardPanel();
+        summaryCard = HogwartsTheme.createCardPanel();
         summaryCard.setBounds(180, 268, 780, 36);
 
         lblSummary = new JLabel("Total: 0   |   Present: 0   |   Late: 0   |   Absent: 0   |   Attendance Rate: 0.0%");
@@ -177,8 +185,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         summaryCard.add(lblSummary);
         add(summaryCard);
 
-        String[] columns = {"Student ID", "Student Name", "Section", "Date", "Attendance Status"};
-        tableModel = new DefaultTableModel(columns, 0) {
+        tableModel = new DefaultTableModel(new String[]{"Student ID", "Student Name", "Section", "Date", "Attendance Status"}, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return col == 4;
@@ -194,7 +201,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleTable(table, scrollPane);
         add(scrollPane);
 
-        JComboBox<String> statusEditor = new JComboBox<>(new String[]{"Present", "Late", "Absent"});
+        statusEditor = new JComboBox<>(new String[]{"Present", "Late", "Absent"});
         table.getColumnModel().getColumn(4).setCellEditor(new DefaultCellEditor(statusEditor));
 
         table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
@@ -368,21 +375,37 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         rowSorter.setRowFilter(null);
 
         ArrayList<AttendanceRecord> sorted = new ArrayList<>(currentRecords);
-        int idx = binarySearchByName(sorted, query);
+        int idx = BinarySearch.searchAttendanceByName(sorted, query);
         AttendanceRecord found = (idx != -1) ? sorted.get(idx) : null;
 
         if (found == null) {
-            idx = binarySearchById(sorted, query);
+            idx = BinarySearch.searchAttendanceById(sorted, query);
             if (idx != -1) found = sorted.get(idx);
         }
 
         if (found == null) {
-            String qLower = query.toLowerCase();
-            for (AttendanceRecord r : currentRecords) {
-                if (r.getStudentId().toLowerCase().contains(qLower)
-                        || r.getStudentName().toLowerCase().contains(qLower)) {
-                    found = r;
-                    break;
+            ArrayList<AttendanceRecord> matches = LinearSearch.searchAttendancePartial(currentRecords, query);
+            if (matches.size() == 1) {
+                found = matches.get(0);
+            } else if (matches.size() > 1) {
+                String[] options = new String[matches.size()];
+                for (int i = 0; i < matches.size(); i++) {
+                    options[i] = matches.get(i).getStudentId() + " - " + matches.get(i).getStudentName();
+                }
+                String chosen = (String) JOptionPane.showInputDialog(
+                        this,
+                        "Multiple students matched \"" + query + "\". Select one:",
+                        "Select Student",
+                        JOptionPane.QUESTION_MESSAGE,
+                        null,
+                        options,
+                        options[0]
+                );
+                if (chosen != null) {
+                    String chosenId = chosen.split(" - ")[0].trim();
+                    found = LinearSearch.findAttendanceById(matches, chosenId);
+                } else {
+                    return;
                 }
             }
         }
@@ -399,31 +422,5 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         } else {
             JOptionPane.showMessageDialog(this, "No student found in this class matching \"" + query + "\".");
         }
-    }
-
-    private int binarySearchByName(ArrayList<AttendanceRecord> list, String target) {
-        list.sort((a, b) -> a.getStudentName().compareToIgnoreCase(b.getStudentName()));
-        int low = 0, high = list.size() - 1;
-        while (low <= high) {
-            int mid = low + (high - low) / 2;
-            int cmp = list.get(mid).getStudentName().compareToIgnoreCase(target);
-            if (cmp == 0) return mid;
-            if (cmp < 0) low = mid + 1;
-            else high = mid - 1;
-        }
-        return -1;
-    }
-
-    private int binarySearchById(ArrayList<AttendanceRecord> list, String target) {
-        list.sort((a, b) -> a.getStudentId().compareToIgnoreCase(b.getStudentId()));
-        int low = 0, high = list.size() - 1;
-        while (low <= high) {
-            int mid = low + (high - low) / 2;
-            int cmp = list.get(mid).getStudentId().compareToIgnoreCase(target);
-            if (cmp == 0) return mid;
-            if (cmp < 0) low = mid + 1;
-            else high = mid - 1;
-        }
-        return -1;
     }
 }

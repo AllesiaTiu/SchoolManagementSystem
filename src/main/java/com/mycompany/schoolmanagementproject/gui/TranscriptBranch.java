@@ -1,6 +1,8 @@
 package com.mycompany.schoolmanagementproject.gui;
 
 import com.mycompany.schoolmanagementproject.databaseAccess.TranscriptDAO;
+import com.mycompany.schoolmanagementproject.datastructures.BinarySearch;
+import com.mycompany.schoolmanagementproject.datastructures.LinearSearch;
 import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
 import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
 import com.mycompany.schoolmanagementproject.manager.StudentManager;
@@ -257,12 +259,10 @@ public class TranscriptBranch extends JFrame implements ActionListener {
                 clearTranscript();
             } else {
                 String selectedId = cmbStudents.getSelectedItem().toString().split(" - ")[0].trim();
-                for (Student s : allStudents) {
-                    if (s.getID().equalsIgnoreCase(selectedId)) {
-                        txtSearch.setText(s.getID());
-                        displayTranscript(s);
-                        break;
-                    }
+                Student s = LinearSearch.findStudentById(allStudents, selectedId);
+                if (s != null) {
+                    txtSearch.setText(s.getID());
+                    displayTranscript(s);
                 }
             }
             return;
@@ -314,9 +314,9 @@ public class TranscriptBranch extends JFrame implements ActionListener {
 
         allStudents = StudentManager.getAllStudents();
 
-        int exactIdx = binarySearchById(allStudents, query);
+        int exactIdx = BinarySearch.searchStudentById(allStudents, query);
         if (exactIdx == -1) {
-            exactIdx = binarySearchByName(allStudents, query);
+            exactIdx = BinarySearch.searchStudentByName(allStudents, query);
         }
         if (exactIdx != -1) {
             Student found = allStudents.get(exactIdx);
@@ -325,15 +325,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
             return;
         }
 
-        String qLower = query.toLowerCase();
-        ArrayList<Student> matches = new ArrayList<>();
-        for (Student s : allStudents) {
-            if (s.getID().toLowerCase().contains(qLower)
-                    || s.getName().toLowerCase().contains(qLower)) {
-                matches.add(s);
-            }
-        }
-
+        ArrayList<Student> matches = LinearSearch.searchStudentsPartial(allStudents, query);
         if (matches.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No student found matching \"" + query + "\".");
         } else if (matches.size() == 1) {
@@ -357,13 +349,11 @@ public class TranscriptBranch extends JFrame implements ActionListener {
             );
             if (chosen != null) {
                 String chosenId = chosen.split(" - ")[0].trim();
-                for (Student s : matches) {
-                    if (s.getID().equalsIgnoreCase(chosenId)) {
-                        txtSearch.setText(s.getID());
-                        selectInDropdown(s.getID());
-                        displayTranscript(s);
-                        break;
-                    }
+                Student chosenStudent = LinearSearch.findStudentById(matches, chosenId);
+                if (chosenStudent != null) {
+                    txtSearch.setText(chosenStudent.getID());
+                    selectInDropdown(chosenStudent.getID());
+                    displayTranscript(chosenStudent);
                 }
             }
         }
@@ -442,31 +432,5 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         if (gwa >= 84) return "1.75 (Satisfactory)";
         if (gwa >= 75) return "2.00 - 3.00 (Passed)";
         return "5.00 (Failed)";
-    }
-
-    private int binarySearchById(ArrayList<Student> list, String target) {
-        list.sort((a, b) -> a.getID().compareToIgnoreCase(b.getID()));
-        int low = 0, high = list.size() - 1;
-        while (low <= high) {
-            int mid = low + (high - low) / 2;
-            int cmp = list.get(mid).getID().compareToIgnoreCase(target);
-            if (cmp == 0) return mid;
-            if (cmp < 0) low = mid + 1;
-            else high = mid - 1;
-        }
-        return -1;
-    }
-
-    private int binarySearchByName(ArrayList<Student> list, String target) {
-        list.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        int low = 0, high = list.size() - 1;
-        while (low <= high) {
-            int mid = low + (high - low) / 2;
-            int cmp = list.get(mid).getName().compareToIgnoreCase(target);
-            if (cmp == 0) return mid;
-            if (cmp < 0) low = mid + 1;
-            else high = mid - 1;
-        }
-        return -1;
     }
 }
