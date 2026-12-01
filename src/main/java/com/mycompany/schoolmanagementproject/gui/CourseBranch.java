@@ -42,6 +42,7 @@ public class CourseBranch extends JFrame implements ActionListener {
     public CourseBranch() {
         setTitle("School Management System - Courses");
         setSize(1000, 700);
+        setResizable(false);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(null);
         setLocationRelativeTo(null);
@@ -193,12 +194,18 @@ public class CourseBranch extends JFrame implements ActionListener {
 
         add(panelSort);
 
-        tblM = new DefaultTableModel();
+        tblM = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
         tblM.addColumn("Course ID");
         tblM.addColumn("Course Name");
         tblM.addColumn("Enrolled Students");
 
         table = new JTable(tblM);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -298,6 +305,7 @@ public class CourseBranch extends JFrame implements ActionListener {
         refreshTable(courseList);
         cID_txt.setText("");
         cNM_txt.setText("");
+        noStudenr.setText("0 Students");
         JOptionPane.showMessageDialog(this, "Course added successfully to database!");
     }
 
@@ -312,18 +320,29 @@ public class CourseBranch extends JFrame implements ActionListener {
         String newId = cID_txt.getText().trim();
         String newName = cNM_txt.getText().trim();
 
+        if (newId.isEmpty() || newName.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please fill in both Course ID and Course Name.", "Input Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
         if (courseManager.updateCourse(oldId, newId, newName)) {
             courseList = courseManager.getAllCourses();
             refreshTable(courseList);
             cID_txt.setText("");
             cNM_txt.setText("");
+            noStudenr.setText("0 Students");
             JOptionPane.showMessageDialog(this, "Course updated successfully!");
+        } else {
+            JOptionPane.showMessageDialog(this, "Failed to update course. Course ID may already exist.", "Update Error", JOptionPane.WARNING_MESSAGE);
         }
     }
 
     private void deleteCourse() {
         int selectedRow = table.getSelectedRow();
-        if (selectedRow == -1) return;
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Please select a course from the table to delete.");
+            return;
+        }
 
         String id = tblM.getValueAt(selectedRow, 0).toString();
         if (JOptionPane.showConfirmDialog(this, "Delete this course?", "Confirm", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
@@ -332,6 +351,7 @@ public class CourseBranch extends JFrame implements ActionListener {
             refreshTable(courseList);
             cID_txt.setText("");
             cNM_txt.setText("");
+            noStudenr.setText("0 Students");
         }
     }
 
