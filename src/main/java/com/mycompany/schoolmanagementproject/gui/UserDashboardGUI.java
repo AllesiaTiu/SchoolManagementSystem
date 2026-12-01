@@ -9,7 +9,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -26,6 +25,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.border.LineBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -36,10 +36,9 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
 
     private static final Color GOLD = new Color(240, 195, 75);
     private static final Color DARK_GOLD = new Color(184, 138, 44);
-    private static final Color CARD_BG = new Color(22, 18, 28, 215);
-    private static final Color NAV_IDLE = new Color(28, 24, 38, 225);
-    private static final Color NAV_ACTIVE_TOP = new Color(120, 32, 38);
-    private static final Color NAV_ACTIVE_BOT = new Color(75, 18, 24);
+    private static final Color CARD_BG = new Color(28, 22, 34);
+    private static final Color NAV_IDLE = new Color(28, 24, 38);
+    private static final Color NAV_ACTIVE = new Color(105, 28, 34);
     private static final Color TEXT_LIGHT = new Color(248, 242, 228);
     private static final Color TEXT_MUTED = new Color(205, 192, 165);
 
@@ -48,7 +47,9 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
 
     private JPanel contentPane, panelTitle, card1, card2, card3, card4, profilePanel;
     private JButton btnDashboard, btnCourses, btnGrades, btnAttendance, btnTranscript, btnLogout, btnUploadPhoto;
-    private JLabel welcomeTitle, sectionTitle, lblTotalCoursesVal, lblGwaVal, lblAttendanceRateVal, lblStandingVal, lblProfileId;
+    private JLabel welcomeTitle, sectionTitle, lblProfileId;
+    private JLabel lblCard1Title, lblCard2Title, lblCard3Title, lblCard4Title;
+    private JLabel lblTotalCoursesVal, lblGwaVal, lblAttendanceRateVal, lblStandingVal;
 
     private DefaultTableModel tableModel;
     private JTable table;
@@ -74,51 +75,18 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                if (bgImage != null) {
-                    g2.drawImage(bgImage, 0, 0, getWidth(), getHeight(), this);
-                }
-                GradientPaint overlay = new GradientPaint(
-                        0, 0, new Color(12, 14, 28, 200),
-                        0, getHeight(), new Color(36, 20, 14, 215)
-                );
-                g2.setPaint(overlay);
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.dispose();
+                drawBackground(g);
             }
         };
         contentPane.setLayout(null);
         setContentPane(contentPane);
 
+       
         profilePanel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                int d = 96;
-                int x = (getWidth() - d) / 2;
-                int y = 2;
-
-                g2.setColor(new Color(245, 240, 230));
-                g2.fillOval(x, y, d, d);
-
-                if (profileImage != null) {
-                    g2.setClip(new Ellipse2D.Double(x + 2, y + 2, d - 4, d - 4));
-                    g2.drawImage(profileImage, x + 2, y + 2, d - 4, d - 4, null);
-                    g2.setClip(null);
-                } else {
-                    g2.setColor(Color.BLACK);
-                    g2.fillOval(x + 30, y + 18, 36, 36);
-                    g2.fillArc(x + 14, y + 58, 68, 56, 0, 180);
-                }
-
-                g2.setColor(GOLD);
-                g2.setStroke(new BasicStroke(2.5f));
-                g2.drawOval(x, y, d, d);
-                g2.dispose();
+                drawProfilePicture(g);
             }
         };
         profilePanel.setOpaque(false);
@@ -141,58 +109,58 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
 
         btnUploadPhoto = new JButton("Change Photo");
         btnUploadPhoto.setBounds(35, 138, 120, 24);
-        styleSmallButton(btnUploadPhoto);
+        btnUploadPhoto.setFont(new Font("Georgia", Font.BOLD, 11));
+        btnUploadPhoto.setBackground(new Color(45, 32, 24));
+        btnUploadPhoto.setForeground(GOLD);
+        btnUploadPhoto.setFocusPainted(false);
+        btnUploadPhoto.setBorder(new LineBorder(DARK_GOLD, 1));
+        btnUploadPhoto.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnUploadPhoto.addActionListener(this);
         add(btnUploadPhoto);
 
-        btnDashboard = createNavButton("Dashboard", 174);
-        btnCourses = createNavButton("My Courses", 224);
-        btnGrades = createNavButton("My Grades", 274);
-        btnAttendance = createNavButton("My Attendance", 324);
-        btnTranscript = createNavButton("My Transcript", 374);
-
+      
+        btnDashboard = new JButton("Dashboard");
+        btnDashboard.setBounds(20, 174, 150, 42);
+        styleNavButton(btnDashboard);
         add(btnDashboard);
+
+        btnCourses = new JButton("My Courses");
+        btnCourses.setBounds(20, 224, 150, 42);
+        styleNavButton(btnCourses);
         add(btnCourses);
+
+        btnGrades = new JButton("My Grades");
+        btnGrades.setBounds(20, 274, 150, 42);
+        styleNavButton(btnGrades);
         add(btnGrades);
+
+        btnAttendance = new JButton("My Attendance");
+        btnAttendance.setBounds(20, 324, 150, 42);
+        styleNavButton(btnAttendance);
         add(btnAttendance);
+
+        btnTranscript = new JButton("My Transcript");
+        btnTranscript.setBounds(20, 374, 150, 42);
+        styleNavButton(btnTranscript);
         add(btnTranscript);
 
-        btnLogout = new JButton("Logout") {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                GradientPaint gp = new GradientPaint(0, 0, new Color(150, 35, 35), 0, getHeight(), new Color(95, 20, 20));
-                g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
+        btnLogout = new JButton("Logout");
         btnLogout.setBounds(20, 595, 150, 44);
         btnLogout.setFont(new Font("Georgia", Font.BOLD, 13));
+        btnLogout.setBackground(new Color(125, 28, 28));
         btnLogout.setForeground(TEXT_LIGHT);
-        btnLogout.setContentAreaFilled(false);
         btnLogout.setFocusPainted(false);
+        btnLogout.setOpaque(true);
         btnLogout.setBorder(new LineBorder(new Color(220, 110, 110), 1));
         btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLogout.addActionListener(this);
         add(btnLogout);
 
-        panelTitle = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                GradientPaint gp = new GradientPaint(0, 0, new Color(110, 28, 34, 235), getWidth(), 0, new Color(48, 28, 18, 225));
-                g2.setPaint(gp);
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.dispose();
-            }
-        };
-        panelTitle.setBounds(190, 22, 770, 44);
+    
+        panelTitle = new JPanel();
         panelTitle.setLayout(null);
-        panelTitle.setOpaque(false);
+        panelTitle.setBounds(190, 22, 770, 44);
+        panelTitle.setBackground(new Color(95, 26, 30));
         panelTitle.setBorder(new LineBorder(DARK_GOLD, 1));
 
         welcomeTitle = new JLabel("Welcome back, " + loggedInStudent.getName() + " (" + loggedInStudent.getID() + ")");
@@ -202,7 +170,16 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         panelTitle.add(welcomeTitle);
         add(panelTitle);
 
-        card1 = createCard("Enrolled Subjects", 190, 80, 185, 82);
+  
+        card1 = new JPanel();
+        card1.setLayout(null);
+        card1.setBounds(190, 80, 185, 82);
+        styleCard(card1);
+        lblCard1Title = new JLabel("Enrolled Subjects");
+        lblCard1Title.setFont(new Font("Georgia", Font.PLAIN, 12));
+        lblCard1Title.setForeground(TEXT_MUTED);
+        lblCard1Title.setBounds(15, 12, 160, 18);
+        card1.add(lblCard1Title);
         lblTotalCoursesVal = new JLabel("0 Subjects");
         lblTotalCoursesVal.setFont(new Font("Georgia", Font.BOLD, 19));
         lblTotalCoursesVal.setForeground(TEXT_LIGHT);
@@ -210,7 +187,15 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         card1.add(lblTotalCoursesVal);
         add(card1);
 
-        card2 = createCard("Current GWA", 385, 80, 185, 82);
+        card2 = new JPanel();
+        card2.setLayout(null);
+        card2.setBounds(385, 80, 185, 82);
+        styleCard(card2);
+        lblCard2Title = new JLabel("Current GWA");
+        lblCard2Title.setFont(new Font("Georgia", Font.PLAIN, 12));
+        lblCard2Title.setForeground(TEXT_MUTED);
+        lblCard2Title.setBounds(15, 12, 160, 18);
+        card2.add(lblCard2Title);
         lblGwaVal = new JLabel("0.00");
         lblGwaVal.setFont(new Font("Georgia", Font.BOLD, 20));
         lblGwaVal.setForeground(GOLD);
@@ -218,7 +203,15 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         card2.add(lblGwaVal);
         add(card2);
 
-        card3 = createCard("Attendance Rate", 580, 80, 185, 82);
+        card3 = new JPanel();
+        card3.setLayout(null);
+        card3.setBounds(580, 80, 185, 82);
+        styleCard(card3);
+        lblCard3Title = new JLabel("Attendance Rate");
+        lblCard3Title.setFont(new Font("Georgia", Font.PLAIN, 12));
+        lblCard3Title.setForeground(TEXT_MUTED);
+        lblCard3Title.setBounds(15, 12, 160, 18);
+        card3.add(lblCard3Title);
         lblAttendanceRateVal = new JLabel("100%");
         lblAttendanceRateVal.setFont(new Font("Georgia", Font.BOLD, 20));
         lblAttendanceRateVal.setForeground(TEXT_LIGHT);
@@ -226,7 +219,15 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         card3.add(lblAttendanceRateVal);
         add(card3);
 
-        card4 = createCard("Academic Standing", 775, 80, 185, 82);
+        card4 = new JPanel();
+        card4.setLayout(null);
+        card4.setBounds(775, 80, 185, 82);
+        styleCard(card4);
+        lblCard4Title = new JLabel("Academic Standing");
+        lblCard4Title.setFont(new Font("Georgia", Font.PLAIN, 12));
+        lblCard4Title.setForeground(TEXT_MUTED);
+        lblCard4Title.setBounds(15, 12, 160, 18);
+        card4.add(lblCard4Title);
         lblStandingVal = new JLabel("Regular");
         lblStandingVal.setFont(new Font("Georgia", Font.BOLD, 16));
         lblStandingVal.setForeground(new Color(85, 215, 130));
@@ -234,6 +235,7 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         card4.add(lblStandingVal);
         add(card4);
 
+      
         sectionTitle = new JLabel("My Enrolled Courses & Academic Performance");
         sectionTitle.setFont(new Font("Georgia", Font.BOLD, 15));
         sectionTitle.setForeground(GOLD);
@@ -250,7 +252,7 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         table = new JTable(tableModel);
         scrollPane = new JScrollPane(table);
         scrollPane.setBounds(190, 208, 770, 431);
-        styleDashboardTable();
+        styleTable();
         add(scrollPane);
 
         setActiveNavButton(btnDashboard);
@@ -261,145 +263,195 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == btnUploadPhoto) {
             chooseProfilePicture();
-            return;
-        }
-
-        if (e.getSource() == btnLogout) {
-            int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to log out?", "Logout Confirmation", JOptionPane.YES_NO_OPTION);
-            if (confirm == JOptionPane.YES_OPTION) {
-                new LoginGUI().setVisible(true);
-                this.dispose();
-            }
-            return;
-        }
-
-        if (e.getSource() == btnDashboard) {
-            setActiveNavButton(btnDashboard);
-            sectionTitle.setText("My Enrolled Courses & Academic Performance");
-            tableModel.setColumnIdentifiers(new String[]{"Course Name", "Grade / Score", "Remarks", "Units"});
-            loadDashboardData();
+        } else if (e.getSource() == btnLogout) {
+            logout();
+        } else if (e.getSource() == btnDashboard) {
+            showDashboard();
         } else if (e.getSource() == btnCourses) {
-            setActiveNavButton(btnCourses);
-            sectionTitle.setText("All Enrolled Courses");
-            tableModel.setColumnIdentifiers(new String[]{"No.", "Course Name", "Status", "Units"});
-            tableModel.setRowCount(0);
-            ArrayList<String> enrolledCourses = userDAO.getStudentCourses(loggedInStudent.getID());
-            int num = 1;
-            for (String c : enrolledCourses) {
-                tableModel.addRow(new Object[]{num++, c, "Enrolled / Active", "3 Units"});
-            }
+            showCourses();
         } else if (e.getSource() == btnGrades) {
-            setActiveNavButton(btnGrades);
-            sectionTitle.setText("My Official Course Grades");
-            tableModel.setColumnIdentifiers(new String[]{"Course Name", "Score / Rating", "Evaluation"});
-            tableModel.setRowCount(0);
-            ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
-            for (Grades g : gradesList) {
-                String eval = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
-                tableModel.addRow(new Object[]{g.getCourseId(), String.format("%.2f", g.getScore()), eval});
-            }
+            showGrades();
         } else if (e.getSource() == btnAttendance) {
-            setActiveNavButton(btnAttendance);
-            sectionTitle.setText("My Attendance History");
-            tableModel.setColumnIdentifiers(new String[]{"Date (YYYY-MM-DD)", "Subject", "Status"});
-            tableModel.setRowCount(0);
-            ArrayList<AttendanceRecord> attList = userDAO.getStudentAttendance(loggedInStudent.getID());
-            for (AttendanceRecord a : attList) {
-                tableModel.addRow(new Object[]{a.getDate(), a.getCourseName(), a.getStatus()});
-            }
+            showAttendance();
         } else if (e.getSource() == btnTranscript) {
-            setActiveNavButton(btnTranscript);
-            sectionTitle.setText("My Academic Transcript");
-            tableModel.setColumnIdentifiers(new String[]{"No.", "Course Name", "Grade", "Remarks"});
-            tableModel.setRowCount(0);
-            ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
-            int no = 1;
-            for (Grades g : gradesList) {
-                String remarks = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
-                tableModel.addRow(new Object[]{no++, g.getCourseId(), String.format("%.2f", g.getScore()), remarks});
-            }
-            JOptionPane.showMessageDialog(this,
-                    "Total Earned Units: " + (gradesList.size() * 3) + "\nOverall GWA: " + lblGwaVal.getText(),
-                    "Transcript Summary",
-                    JOptionPane.INFORMATION_MESSAGE);
+            showTranscript();
         }
     }
 
-    private JButton createNavButton(String text, int y) {
-        JButton btn = new JButton(text) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                boolean active = Boolean.TRUE.equals(getClientProperty("active"));
-                GradientPaint gp = active
-                        ? new GradientPaint(0, 0, NAV_ACTIVE_TOP, 0, getHeight(), NAV_ACTIVE_BOT)
-                        : new GradientPaint(0, 0, NAV_IDLE, 0, getHeight(), new Color(18, 16, 26, 230));
-                g2.setPaint(gp);
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.dispose();
-                super.paintComponent(g);
+   
+
+    private void showDashboard() {
+        setActiveNavButton(btnDashboard);
+        sectionTitle.setText("My Enrolled Courses & Academic Performance");
+        tableModel.setColumnIdentifiers(new String[]{"Course Name", "Grade / Score", "Remarks", "Units"});
+        loadDashboardData();
+    }
+
+    private void showCourses() {
+        setActiveNavButton(btnCourses);
+        sectionTitle.setText("All Enrolled Courses");
+        tableModel.setColumnIdentifiers(new String[]{"No.", "Course Name", "Status", "Units"});
+        tableModel.setRowCount(0);
+
+        ArrayList<String> enrolledCourses = userDAO.getStudentCourses(loggedInStudent.getID());
+        int num = 1;
+        for (String course : enrolledCourses) {
+            tableModel.addRow(new Object[]{num++, course, "Enrolled / Active", "3 Units"});
+        }
+    }
+
+    private void showGrades() {
+        setActiveNavButton(btnGrades);
+        sectionTitle.setText("My Official Course Grades");
+        tableModel.setColumnIdentifiers(new String[]{"Course Name", "Score / Rating", "Evaluation"});
+        tableModel.setRowCount(0);
+
+        ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
+        for (Grades g : gradesList) {
+            String remark = getGradeRemark(g.getScore());
+            tableModel.addRow(new Object[]{g.getCourseId(), String.format("%.2f", g.getScore()), remark});
+        }
+    }
+
+    private void showAttendance() {
+        setActiveNavButton(btnAttendance);
+        sectionTitle.setText("My Attendance History");
+        tableModel.setColumnIdentifiers(new String[]{"Date (YYYY-MM-DD)", "Subject", "Status"});
+        tableModel.setRowCount(0);
+
+        ArrayList<AttendanceRecord> attList = userDAO.getStudentAttendance(loggedInStudent.getID());
+        for (AttendanceRecord a : attList) {
+            tableModel.addRow(new Object[]{a.getDate(), a.getCourseName(), a.getStatus()});
+        }
+    }
+
+    private void showTranscript() {
+        setActiveNavButton(btnTranscript);
+        sectionTitle.setText("My Academic Transcript");
+        tableModel.setColumnIdentifiers(new String[]{"No.", "Course Name", "Grade", "Remarks"});
+        tableModel.setRowCount(0);
+
+        ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
+        int num = 1;
+        for (Grades g : gradesList) {
+            String remark = getGradeRemark(g.getScore());
+            tableModel.addRow(new Object[]{num++, g.getCourseId(), String.format("%.2f", g.getScore()), remark});
+        }
+
+        JOptionPane.showMessageDialog(this,
+                "Total Earned Units: " + (gradesList.size() * 3) + "\nOverall GWA: " + lblGwaVal.getText(),
+                "Transcript Summary",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void logout() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to log out?",
+                "Logout Confirmation",
+                JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            new LoginGUI().setVisible(true);
+            this.dispose();
+        }
+    }
+
+    
+    public void loadDashboardData() {
+        ArrayList<String> enrolledCourses = userDAO.getStudentCourses(loggedInStudent.getID());
+        ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
+        ArrayList<AttendanceRecord> attendanceList = userDAO.getStudentAttendance(loggedInStudent.getID());
+
+     
+        lblTotalCoursesVal.setText(enrolledCourses.size() + " Subjects");
+
+
+        double gwa = loggedInStudent.getGwa();
+        if (gwa > 0.0) {
+            lblGwaVal.setText(String.format("%.2f", gwa));
+            if (gwa >= 90.0 || (gwa <= 1.75 && gwa >= 1.0)) {
+                lblStandingVal.setText("Dean's Lister");
+                lblStandingVal.setForeground(new Color(85, 215, 130));
+            } else if (gwa >= 75.0 || (gwa <= 3.0 && gwa > 1.75)) {
+                lblStandingVal.setText("Good Standing");
+                lblStandingVal.setForeground(new Color(120, 185, 255));
+            } else {
+                lblStandingVal.setText("Academic Warning");
+                lblStandingVal.setForeground(new Color(235, 95, 95));
             }
-        };
-        btn.setBounds(20, y, 150, 42);
+        } else {
+            lblGwaVal.setText("N/A");
+            lblStandingVal.setText("In Progress");
+            lblStandingVal.setForeground(GOLD);
+        }
+
+       
+        if (!attendanceList.isEmpty()) {
+            int presentCount = 0;
+            for (AttendanceRecord a : attendanceList) {
+                if (a.getStatus().equalsIgnoreCase("Present")) {
+                    presentCount++;
+                }
+            }
+            double percentage = ((double) presentCount / attendanceList.size()) * 100;
+            lblAttendanceRateVal.setText(String.format("%.0f%%", percentage));
+        } else {
+            lblAttendanceRateVal.setText("100%");
+        }
+
+        
+        tableModel.setRowCount(0);
+        for (String courseName : enrolledCourses) {
+            String scoreText = "In Progress";
+            String remarkText = "Ongoing";
+
+            for (Grades g : gradesList) {
+                if (g.getCourseId().equalsIgnoreCase(courseName)) {
+                    scoreText = String.format("%.2f", g.getScore());
+                    remarkText = getGradeRemark(g.getScore());
+                    break;
+                }
+            }
+            tableModel.addRow(new Object[]{courseName, scoreText, remarkText, "3 Units"});
+        }
+    }
+
+    private String getGradeRemark(double score) {
+        if (score >= 75.0 || (score <= 3.0 && score >= 1.0)) {
+            return "Passed";
+        }
+        return "Failed";
+    }
+
+
+    private void styleNavButton(JButton btn) {
         btn.setFont(new Font("Georgia", Font.BOLD, 13));
+        btn.setBackground(NAV_IDLE);
         btn.setForeground(TEXT_LIGHT);
-        btn.setContentAreaFilled(false);
+        btn.setOpaque(true);
         btn.setFocusPainted(false);
         btn.setBorder(new LineBorder(DARK_GOLD, 1));
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.addActionListener(this);
-        return btn;
     }
 
     private void setActiveNavButton(JButton activeBtn) {
         JButton[] navButtons = {btnDashboard, btnCourses, btnGrades, btnAttendance, btnTranscript};
         for (JButton b : navButtons) {
             boolean isActive = (b == activeBtn);
-            b.putClientProperty("active", isActive);
-            b.setBorder(new LineBorder(isActive ? GOLD : DARK_GOLD, isActive ? 2 : 1));
+            b.setBackground(isActive ? NAV_ACTIVE : NAV_IDLE);
             b.setForeground(isActive ? GOLD : TEXT_LIGHT);
-            b.repaint();
+            b.setBorder(new LineBorder(isActive ? GOLD : DARK_GOLD, isActive ? 2 : 1));
         }
     }
 
-    private void styleSmallButton(JButton btn) {
-        btn.setFont(new Font("Georgia", Font.BOLD, 11));
-        btn.setBackground(new Color(45, 32, 24));
-        btn.setForeground(GOLD);
-        btn.setFocusPainted(false);
-        btn.setBorder(new LineBorder(DARK_GOLD, 1));
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    private void styleCard(JPanel card) {
+        card.setBackground(CARD_BG);
+        Border outer = new LineBorder(DARK_GOLD, 1);
+        Border topGoldAccent = BorderFactory.createMatteBorder(3, 0, 0, 0, GOLD);
+        card.setBorder(BorderFactory.createCompoundBorder(outer, topGoldAccent));
     }
 
-    private JPanel createCard(String title, int x, int y, int w, int h) {
-        JPanel card = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                GradientPaint gp = new GradientPaint(0, 0, CARD_BG, 0, getHeight(), new Color(34, 24, 22, 225));
-                g2.setPaint(gp);
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.setColor(GOLD);
-                g2.fillRect(0, 0, getWidth(), 3);
-                g2.dispose();
-            }
-        };
-        card.setOpaque(false);
-        card.setBounds(x, y, w, h);
-        card.setLayout(null);
-        card.setBorder(new LineBorder(DARK_GOLD, 1));
-
-        JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Georgia", Font.PLAIN, 12));
-        lblTitle.setForeground(TEXT_MUTED);
-        lblTitle.setBounds(15, 12, 160, 18);
-        card.add(lblTitle);
-        return card;
-    }
-
-    private void styleDashboardTable() {
+    private void styleTable() {
         table.setRowHeight(30);
         table.setFont(new Font("Georgia", Font.PLAIN, 13));
         table.setForeground(TEXT_LIGHT);
@@ -427,6 +479,7 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
                     c.setBackground(row % 2 == 0 ? new Color(22, 20, 32) : new Color(28, 24, 36));
                     c.setForeground(TEXT_LIGHT);
                 }
+
                 String text = (value != null) ? value.toString() : "";
                 if ("Passed".equalsIgnoreCase(text) || "Present".equalsIgnoreCase(text) || "Enrolled / Active".equalsIgnoreCase(text)) {
                     c.setForeground(new Color(85, 215, 130));
@@ -441,6 +494,8 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         });
     }
 
+  
+
     private void loadBackgroundImage() {
         try {
             URL url = getClass().getResource("/images/great_hall_bg.jpg");
@@ -453,6 +508,14 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         } catch (Exception e) {
             bgImage = null;
         }
+    }
+
+    private void drawBackground(Graphics g) {
+        if (bgImage != null) {
+            g.drawImage(bgImage, 0, 0, getWidth(), getHeight(), this);
+        }
+        g.setColor(new Color(18, 16, 26, 205));
+        g.fillRect(0, 0, getWidth(), getHeight());
     }
 
     private void loadProfileImage() {
@@ -473,6 +536,33 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
         } catch (IOException e) {
             profileImage = null;
         }
+    }
+
+    private void drawProfilePicture(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        int size = 96;
+        int x = (profilePanel.getWidth() - size) / 2;
+        int y = 2;
+
+        g2.setColor(new Color(245, 240, 230));
+        g2.fillOval(x, y, size, size);
+
+        if (profileImage != null) {
+            g2.setClip(new Ellipse2D.Double(x + 2, y + 2, size - 4, size - 4));
+            g2.drawImage(profileImage, x + 2, y + 2, size - 4, size - 4, null);
+            g2.setClip(null);
+        } else {
+            g2.setColor(Color.BLACK);
+            g2.fillOval(x + 30, y + 18, 36, 36);
+            g2.fillArc(x + 14, y + 58, 68, 56, 0, 180);
+        }
+
+        g2.setColor(GOLD);
+        g2.setStroke(new BasicStroke(2.5f));
+        g2.drawOval(x, y, size, size);
+        g2.dispose();
     }
 
     private void chooseProfilePicture() {
@@ -509,61 +599,6 @@ public class UserDashboardGUI extends JFrame implements ActionListener {
             } catch (IOException ex) {
                 JOptionPane.showMessageDialog(this, "Failed to load image: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
-        }
-    }
-
-    public void loadDashboardData() {
-        ArrayList<String> enrolledCourses = userDAO.getStudentCourses(loggedInStudent.getID());
-        lblTotalCoursesVal.setText(enrolledCourses.size() + " Subjects");
-
-        ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
-
-        double gwa = loggedInStudent.getGwa();
-        if (gwa > 0.0) {
-            lblGwaVal.setText(String.format("%.2f", gwa));
-            if (gwa >= 90.0 || (gwa <= 1.75 && gwa >= 1.0)) {
-                lblStandingVal.setText("Dean's Lister");
-                lblStandingVal.setForeground(new Color(85, 215, 130));
-            } else if (gwa >= 75.0 || (gwa <= 3.0 && gwa > 1.75)) {
-                lblStandingVal.setText("Good Standing");
-                lblStandingVal.setForeground(new Color(120, 185, 255));
-            } else {
-                lblStandingVal.setText("Academic Warning");
-                lblStandingVal.setForeground(new Color(235, 95, 95));
-            }
-        } else {
-            lblGwaVal.setText("N/A");
-            lblStandingVal.setText("In Progress");
-            lblStandingVal.setForeground(GOLD);
-        }
-
-        ArrayList<AttendanceRecord> attendanceList = userDAO.getStudentAttendance(loggedInStudent.getID());
-        if (!attendanceList.isEmpty()) {
-            int presentCount = 0;
-            for (AttendanceRecord a : attendanceList) {
-                if (a.getStatus().equalsIgnoreCase("Present")) {
-                    presentCount++;
-                }
-            }
-            double percentage = ((double) presentCount / attendanceList.size()) * 100;
-            lblAttendanceRateVal.setText(String.format("%.0f%%", percentage));
-        } else {
-            lblAttendanceRateVal.setText("100%");
-        }
-
-        tableModel.setRowCount(0);
-        for (String cName : enrolledCourses) {
-            String scoreStr = "In Progress";
-            String remarks = "Ongoing";
-
-            for (Grades g : gradesList) {
-                if (g.getCourseId().equalsIgnoreCase(cName)) {
-                    scoreStr = String.format("%.2f", g.getScore());
-                    remarks = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
-                    break;
-                }
-            }
-            tableModel.addRow(new Object[]{cName, scoreStr, remarks, "3 Units"});
         }
     }
 }
