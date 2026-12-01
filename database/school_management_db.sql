@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 01, 2026 at 09:02 AM
+-- Generation Time: Dec 01, 2026 at 10:13 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -53,29 +53,6 @@ CREATE TABLE `attendance` (
   `status` varchar(20) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `attendance`
---
-
-INSERT INTO `attendance` (`student_id`, `course_name`, `date`, `status`) VALUES
-('2026-2513-BN-0', 'Programming 3', '2026-11-30', 'Present'),
-('2026-2513-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-3617-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-3845-BN-0', 'Programming 3', '2026-11-30', 'Present'),
-('2026-3845-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-4983-BN-0', 'Programming 3', '2026-11-05', 'Present'),
-('2026-4983-BN-0', 'Programming 3', '2026-11-30', 'Absent'),
-('2026-4983-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-6663-BN-0', 'Programming 3', '2026-11-05', 'Present'),
-('2026-6663-BN-0', 'Programming 3', '2026-11-30', 'Present'),
-('2026-6663-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-8297-BN-0', 'Programming 3', '2026-11-30', 'Present'),
-('2026-8297-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-9633-BN-0', 'Programming 3', '2026-11-05', 'Present'),
-('2026-9633-BN-0', 'Programming 3', '2026-11-30', 'Present'),
-('2026-9633-BN-0', 'Programming 3', '2026-12-01', 'Present'),
-('2026-9701-BN-0', 'Programming 3', '2026-12-01', 'Present');
-
 -- --------------------------------------------------------
 
 --
@@ -113,42 +90,6 @@ CREATE TABLE `enrollments` (
   `course_name` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `enrollments`
---
-
-INSERT INTO `enrollments` (`student_id`, `course_name`) VALUES
-('2026-2513-BN-0', 'Data Structures'),
-('2026-2513-BN-0', 'Network Administration'),
-('2026-2513-BN-0', 'Object Oriented Programming'),
-('2026-2513-BN-0', 'Programming 3'),
-('2026-3617-BN-0', 'Network Administration'),
-('2026-3617-BN-0', 'Programming 3'),
-('2026-3617-BN-0', 'Reading in Visual Arts'),
-('2026-3845-BN-0', 'Computer Networks'),
-('2026-3845-BN-0', 'Data Structures'),
-('2026-3845-BN-0', 'Network Administration'),
-('2026-3845-BN-0', 'Programming 3'),
-('2026-3845-BN-0', 'Reading in Visual Arts'),
-('2026-4983-BN-0', 'Data Structures'),
-('2026-4983-BN-0', 'Network Administration'),
-('2026-4983-BN-0', 'Programming 3'),
-('2026-4983-BN-0', 'Reading in Visual Arts'),
-('2026-5126-BN-0', 'Computer Networks'),
-('2026-5126-BN-0', 'Reading in Visual Arts'),
-('2026-6663-BN-0', 'Data Structures'),
-('2026-6663-BN-0', 'Network Administration'),
-('2026-6663-BN-0', 'Programming 3'),
-('2026-8297-BN-0', 'Data Structures'),
-('2026-8297-BN-0', 'Network Administration'),
-('2026-8297-BN-0', 'Programming 3'),
-('2026-9633-BN-0', 'Data Structures'),
-('2026-9633-BN-0', 'Programming 3'),
-('2026-9701-BN-0', 'Data Structures'),
-('2026-9701-BN-0', 'Network Administration'),
-('2026-9701-BN-0', 'Programming 3'),
-('2026-9701-BN-0', 'Reading in Visual Arts');
-
 -- --------------------------------------------------------
 
 --
@@ -160,25 +101,6 @@ CREATE TABLE `grades` (
   `course_name` varchar(100) NOT NULL,
   `score` double NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `grades`
---
-
-INSERT INTO `grades` (`student_id`, `course_name`, `score`) VALUES
-('2026-2513-BN-0', 'Data Structures', 99),
-('2026-2513-BN-0', 'Network Administration', 97),
-('2026-2513-BN-0', 'Programming 3', 98),
-('2026-3617-BN-0', 'Network Administration', 55),
-('2026-3617-BN-0', 'Programming 3', 78),
-('2026-3617-BN-0', 'Reading in Visual Arts', 21),
-('2026-3845-BN-0', 'Data Structures', 90),
-('2026-3845-BN-0', 'Network Administration', 90),
-('2026-3845-BN-0', 'Programming 3', 90),
-('2026-4983-BN-0', 'Network Administration', 78),
-('2026-4983-BN-0', 'Programming 3', 99),
-('2026-5126-BN-0', 'Computer Networks', 68),
-('2026-5126-BN-0', 'Reading in Visual Arts', 76);
 
 -- --------------------------------------------------------
 
@@ -192,21 +114,6 @@ CREATE TABLE `students` (
   `gwa` double DEFAULT 0,
   `password` varchar(50) DEFAULT '12345'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `students`
---
-
-INSERT INTO `students` (`student_id`, `name`, `gwa`, `password`) VALUES
-('2026-2513-BN-0', 'Jean Silvio', 98, '12345'),
-('2026-3617-BN-0', 'Ed Dela Cruz', 51.333333333333336, '12345'),
-('2026-3845-BN-0', 'Shanise Relacion', 90, '12345'),
-('2026-4983-BN-0', 'Anne Tiu', 88.5, '12345'),
-('2026-5126-BN-0', 'Beatrice Tiu', 72, '12345'),
-('2026-6663-BN-0', 'Angel Espejo', 0, '12345'),
-('2026-8297-BN-0', 'Noemie', 0, '12345'),
-('2026-9633-BN-0', 'Allesia Tiu', 0, '12345'),
-('2026-9701-BN-0', 'Argel', 0, '12345');
 
 --
 -- Indexes for dumped tables

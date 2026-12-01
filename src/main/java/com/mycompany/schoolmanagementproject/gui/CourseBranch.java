@@ -323,7 +323,10 @@ public class CourseBranch extends JFrame implements ActionListener {
 
     private void deleteCourse() {
         int selectedRow = table.getSelectedRow();
-        if (selectedRow == -1) return;
+        if (selectedRow == -1) {
+             JOptionPane.showMessageDialog(this, "Select a student from the table first.");
+            return;
+        }
 
         String id = tblM.getValueAt(selectedRow, 0).toString();
         if (JOptionPane.showConfirmDialog(this, "Delete this course?", "Confirm", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
