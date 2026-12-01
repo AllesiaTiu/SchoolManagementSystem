@@ -22,6 +22,12 @@ import javax.swing.table.DefaultTableModel;
 
 public class GradesBranch extends JFrame implements ActionListener {
 
+    private static final double MIN_SCORE = 0.0;
+    private static final double MAX_SCORE = 100.0;
+    private static final String OVERVIEW_TITLE = "Students Overall GWA Summary";
+    private static final String[] OVERVIEW_COLUMNS = {"Student ID", "Student Name", "Overall GWA", "Standing"};
+    private static final String[] DETAIL_COLUMNS = {"Enrolled Course", "Score", "Remarks"};
+
     private GradesManager gradesManager;
     private ArrayList<Student> allStudents;
 
@@ -41,10 +47,11 @@ public class GradesBranch extends JFrame implements ActionListener {
         setTitle("School Management System - Grades Branch");
         setSize(1000, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLayout(null);
         setLocationRelativeTo(null);
 
+        // Set the content pane first, then null layout, so setBounds() applies to the real pane.
         setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
+        setLayout(null);
 
         gradesManager = new GradesManager();
         allStudents = new ArrayList<>();
@@ -112,6 +119,7 @@ public class GradesBranch extends JFrame implements ActionListener {
 
         scoreInput = new JTextField();
         scoreInput.setBounds(145, 110, 310, 26);
+        scoreInput.setToolTipText("Enter a score from 0 to 100");
 
         addBtn = new JButton("Add");
         addBtn.setBounds(25, 150, 100, 36);
@@ -151,7 +159,7 @@ public class GradesBranch extends JFrame implements ActionListener {
         listToolbar = HogwartsTheme.createCardPanel();
         listToolbar.setBounds(180, 345, 780, 42);
 
-        gradesListTitle = new JLabel("Students Overall GWA Summary");
+        gradesListTitle = new JLabel(OVERVIEW_TITLE);
         gradesListTitle.setBounds(15, 6, 410, 30);
         gradesListTitle.setFont(new Font("Georgia", Font.BOLD, 14));
         listToolbar.add(gradesListTitle);
@@ -174,7 +182,7 @@ public class GradesBranch extends JFrame implements ActionListener {
 
         add(listToolbar);
 
-        tableModel = new DefaultTableModel(new String[]{"Student ID", "Student Name", "Overall GWA", "Standing"}, 0) {
+        tableModel = new DefaultTableModel(OVERVIEW_COLUMNS, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return false;
@@ -199,19 +207,13 @@ public class GradesBranch extends JFrame implements ActionListener {
         btnLogout.setOpaque(true);
         btnLogout.setBorder(new LineBorder(new Color(220, 110, 110), 1));
         btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnLogout.addActionListener(this);
         add(btnLogout);
 
-        grades.addActionListener(this);
-        students.addActionListener(this);
-        courses.addActionListener(this);
-        attendance.addActionListener(this);
-        report.addActionListener(this);
-        transcript.addActionListener(this);
-        addBtn.addActionListener(this);
-        updBtn.addActionListener(this);
-        deleteBtn.addActionListener(this);
-        computeAve.addActionListener(this);
+        // One place to wire up every button that uses this class as its listener.
+        for (JButton b : new JButton[]{btnLogout, grades, students, courses, attendance,
+                report, transcript, addBtn, updBtn, deleteBtn, computeAve}) {
+            b.addActionListener(this);
+        }
 
         table.addMouseListener(new MouseAdapter() {
             @Override
@@ -236,38 +238,40 @@ public class GradesBranch extends JFrame implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == studentCmb) {
+        Object src = e.getSource();
+
+        if (src == studentCmb) {
             updateCoursesForSelectedStudent();
-        } else if (e.getSource() == courseCmb) {
+        } else if (src == courseCmb) {
             checkAndPreloadGrade();
-        } else if (e.getSource() == searchBtn) {
+        } else if (src == searchBtn) {
             performSmartSearch();
-        } else if (e.getSource() == addBtn) {
+        } else if (src == addBtn) {
             addGrade();
-        } else if (e.getSource() == updBtn) {
+        } else if (src == updBtn) {
             updateGrade();
-        } else if (e.getSource() == deleteBtn) {
+        } else if (src == deleteBtn) {
             deleteGrade();
-        } else if (e.getSource() == computeAve) {
+        } else if (src == computeAve) {
             computeAverage();
-        } else if (e.getSource() == btnLogout) {
+        } else if (src == btnLogout) {
             logout();
-        } else if (e.getSource() == courses) {
-            new CourseBranch().setVisible(true);
-            this.dispose();
-        } else if (e.getSource() == students) {
-            new StudentBranch().setVisible(true);
-            this.dispose();
-        } else if (e.getSource() == attendance) {
-            new AttendanceBranch().setVisible(true);
-            this.dispose();
-        } else if (e.getSource() == report) {
-            new ReportBranch().setVisible(true);
-            this.dispose();
-        } else if (e.getSource() == transcript) {
-            new TranscriptBranch().setVisible(true);
-            this.dispose();
+        } else if (src == courses) {
+            navigateTo(new CourseBranch());
+        } else if (src == students) {
+            navigateTo(new StudentBranch());
+        } else if (src == attendance) {
+            navigateTo(new AttendanceBranch());
+        } else if (src == report) {
+            navigateTo(new ReportBranch());
+        } else if (src == transcript) {
+            navigateTo(new TranscriptBranch());
         }
+    }
+
+    private void navigateTo(JFrame next) {
+        next.setVisible(true);
+        this.dispose();
     }
 
     private void logout() {
@@ -276,9 +280,40 @@ public class GradesBranch extends JFrame implements ActionListener {
                 "Logout Confirmation",
                 JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
-            new LoginGUI().setVisible(true);
-            this.dispose();
+            navigateTo(new LoginGUI());
         }
+    }
+
+    /**
+     * The important little addition: validates the score field before it
+     * ever reaches the database. Double.parseDouble happily accepts "NaN",
+     * "Infinity" and negatives, so the range check is required.
+     *
+     * @return the valid score, or null (after showing an error) if invalid.
+     */
+    private Double parseScore(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid score.");
+            return null;
+        }
+        try {
+            double value = Double.parseDouble(text.trim());
+            if (Double.isNaN(value) || Double.isInfinite(value)
+                    || value < MIN_SCORE || value > MAX_SCORE) {
+                JOptionPane.showMessageDialog(this,
+                        "Score must be between " + (int) MIN_SCORE + " and " + (int) MAX_SCORE + ".");
+                return null;
+            }
+            return value;
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Score must be a valid number.");
+            return null;
+        }
+    }
+
+    private boolean hasRealCourseSelected() {
+        Object item = courseCmb.getSelectedItem();
+        return item != null && !item.toString().startsWith("--");
     }
 
     private void addGrade() {
@@ -287,50 +322,42 @@ public class GradesBranch extends JFrame implements ActionListener {
             JOptionPane.showMessageDialog(this, "Please select a student first.");
             return;
         }
-        if (courseCmb.getSelectedItem() == null || courseCmb.getSelectedItem().toString().startsWith("--")) {
+        if (!hasRealCourseSelected()) {
             JOptionPane.showMessageDialog(this, "This student has no enrolled subjects to grade.");
             return;
         }
 
-        String course = courseCmb.getSelectedItem().toString();
-        String scoreStr = scoreInput.getText().trim();
-        if (scoreStr.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Please enter a valid score.");
-            return;
-        }
+        Double scoreVal = parseScore(scoreInput.getText());
+        if (scoreVal == null) return;
 
-        try {
-            double scoreVal = Double.parseDouble(scoreStr);
-            if (gradesManager.addGrade(new Grades(id, course, scoreVal))) {
-                gradesManager.calculateGWA(id);
-                refreshTable();
-                JOptionPane.showMessageDialog(this, "Grade saved & GWA automatically updated!");
-            }
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Score must be a valid number.");
+        String course = courseCmb.getSelectedItem().toString();
+        if (gradesManager.addGrade(new Grades(id, course, scoreVal))) {
+            gradesManager.calculateGWA(id);
+            refreshTable();
+            JOptionPane.showMessageDialog(this, "Grade saved & GWA automatically updated!");
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Could not save the grade. It may already exist; try Update instead.");
         }
     }
 
     private void updateGrade() {
         String id = getSelectedStudentId();
-        if (id == null || courseCmb.getSelectedItem() == null
-                || courseCmb.getSelectedItem().toString().startsWith("--")) {
+        if (id == null || !hasRealCourseSelected()) {
             JOptionPane.showMessageDialog(this, "Select a student and enrolled course to update.");
             return;
         }
 
+        Double newScore = parseScore(scoreInput.getText());
+        if (newScore == null) return;
+
         String course = courseCmb.getSelectedItem().toString();
-        try {
-            double newScore = Double.parseDouble(scoreInput.getText().trim());
-            if (gradesManager.updateGrade(id, course, newScore)) {
-                gradesManager.calculateGWA(id);
-                refreshTable();
-                JOptionPane.showMessageDialog(this, "Grade updated & GWA automatically recalculated!");
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to update grade.");
-            }
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Score must be a valid number.");
+        if (gradesManager.updateGrade(id, course, newScore)) {
+            gradesManager.calculateGWA(id);
+            refreshTable();
+            JOptionPane.showMessageDialog(this, "Grade updated & GWA automatically recalculated!");
+        } else {
+            JOptionPane.showMessageDialog(this, "Failed to update grade.");
         }
     }
 
@@ -371,7 +398,9 @@ public class GradesBranch extends JFrame implements ActionListener {
         double gwa = gradesManager.calculateGWA(id);
         if (gwa > 0) {
             refreshTable();
-            JOptionPane.showMessageDialog(this, "Student ID: " + id + "\nCalculated GWA: " + String.format("%.2f", gwa) + "\n(Updated in MySQL database!)");
+            JOptionPane.showMessageDialog(this, "Student ID: " + id
+                    + "\nCalculated GWA: " + String.format("%.2f", gwa)
+                    + "\n(Updated in MySQL database!)");
         } else {
             JOptionPane.showMessageDialog(this, "No grades found for this student.");
         }
@@ -483,18 +512,25 @@ public class GradesBranch extends JFrame implements ActionListener {
     }
 
     private void selectStudentInDropdown(String studentId) {
+        // Match "ID - " exactly so ID "S1" does not wrongly select "S10".
+        String prefix = studentId + " - ";
         for (int i = 1; i < studentCmb.getItemCount(); i++) {
-            if (studentCmb.getItemAt(i).startsWith(studentId)) {
+            if (studentCmb.getItemAt(i).startsWith(prefix)) {
                 studentCmb.setSelectedIndex(i);
                 break;
             }
         }
     }
 
+    /** Works for both a 0-100 percentage and the 1.0-3.0 grading scale. */
+    private boolean isPassing(double score) {
+        return score >= 75.0 || (score >= 1.0 && score <= 3.0);
+    }
+
     private String getStandingText(double gwa) {
         if (gwa <= 0.0) return "No Grade";
-        if (gwa >= 90.0 || (gwa <= 1.75 && gwa >= 1.0)) return "Dean's Lister";
-        if (gwa >= 75.0 || (gwa <= 3.0 && gwa > 1.75)) return "Passed";
+        if (gwa >= 90.0 || (gwa >= 1.0 && gwa <= 1.75)) return "Dean's Lister";
+        if (isPassing(gwa)) return "Passed";
         return "Warning / Failed";
     }
 
@@ -503,8 +539,8 @@ public class GradesBranch extends JFrame implements ActionListener {
         String studentId = getSelectedStudentId();
 
         if (studentId == null) {
-            gradesListTitle.setText("Students Overall GWA Summary");
-            tableModel.setColumnIdentifiers(new String[]{"Student ID", "Student Name", "Overall GWA", "Standing"});
+            gradesListTitle.setText(OVERVIEW_TITLE);
+            tableModel.setColumnIdentifiers(OVERVIEW_COLUMNS);
             tableModel.setRowCount(0);
 
             for (Student s : allStudents) {
@@ -522,7 +558,7 @@ public class GradesBranch extends JFrame implements ActionListener {
             String gwaText = (s != null && s.getGwa() > 0.0) ? String.format("%.2f", s.getGwa()) : "N/A";
             gradesListTitle.setText(name + " — Enrolled Courses  |  GWA: " + gwaText);
 
-            tableModel.setColumnIdentifiers(new String[]{"Enrolled Course", "Score", "Remarks"});
+            tableModel.setColumnIdentifiers(DETAIL_COLUMNS);
             tableModel.setRowCount(0);
 
             ArrayList<String> enrolled = StudentManager.getEnrolledCourses(studentId);
@@ -531,9 +567,7 @@ public class GradesBranch extends JFrame implements ActionListener {
             for (String cName : enrolled) {
                 Grades g = LinearSearch.findGradeByCourse(studentGrades, cName);
                 String scoreStr = (g != null) ? String.format("%.2f", g.getScore()) : "Not Graded";
-                String remarks = (g != null)
-                        ? ((g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed")
-                        : "Pending";
+                String remarks = (g != null) ? (isPassing(g.getScore()) ? "Passed" : "Failed") : "Pending";
                 tableModel.addRow(new Object[]{cName, scoreStr, remarks});
             }
         }
