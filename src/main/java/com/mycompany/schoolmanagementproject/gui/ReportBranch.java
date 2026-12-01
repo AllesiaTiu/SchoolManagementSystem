@@ -1,4 +1,3 @@
-
 package com.mycompany.schoolmanagementproject.gui;
 
 import com.mycompany.schoolmanagementproject.datastructures.BinarySearch;
@@ -36,7 +35,6 @@ public class ReportBranch extends JFrame implements ActionListener {
     private PieChartPanel pieChartPanel;
 
     public ReportBranch() {
-
         setTitle("School Management System - Report Branch");
         setSize(1000, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -48,14 +46,10 @@ public class ReportBranch extends JFrame implements ActionListener {
         reportManager = new ReportManager();
         reportList = new ArrayList<>();
 
-        
-        crestLogo = new JLabel(
-                HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120)
-        );
+        crestLogo = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 120, 120));
         crestLogo.setBounds(485, 0, 120, 120);
         add(crestLogo);
 
-        
         studentsButton = new JButton("Students");
         studentsButton.setBounds(20, 145, 150, 46);
         HogwartsTheme.styleSidebarButton(studentsButton, false);
@@ -86,7 +80,6 @@ public class ReportBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleSidebarButton(attendanceButton, false);
         add(attendanceButton);
 
-       
         reportTitle = new JLabel("Academic Performance Reports");
         reportTitle.setBounds(20, 0, 280, 30);
         HogwartsTheme.styleBannerTitle(reportTitle);
@@ -96,16 +89,13 @@ public class ReportBranch extends JFrame implements ActionListener {
         titlePanel.add(reportTitle);
         add(titlePanel);
 
-        
         searchLabel = new JLabel("ID / Name:");
         searchLabel.setBounds(180, 175, 75, 25);
         add(searchLabel);
 
         searchTextField = new JTextField();
         searchTextField.setBounds(255, 175, 160, 25);
-        searchTextField.setToolTipText(
-                "Type full/partial Student ID or Name and press Enter"
-        );
+        searchTextField.setToolTipText("Type full/partial Student ID or Name and press Enter");
         searchTextField.addActionListener(e -> performSmartSearch());
         add(searchTextField);
 
@@ -115,20 +105,13 @@ public class ReportBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleActionButton(searchButton);
         add(searchButton);
 
-  
         filterLabel = new JLabel("Status:");
         filterLabel.setBounds(550, 175, 50, 25);
         add(filterLabel);
 
-        statusFilterComboBox = new JComboBox<>(
-                new String[]{
-                    "All",
-                    "Dean's Lister",
-                    "Passed",
-                    "Warning / Failed",
-                    "No Grade"
-                }
-        );
+        statusFilterComboBox = new JComboBox<>(new String[]{
+            "All", "Dean's Lister", "Passed", "Warning / Failed", "No Grade"
+        });
         statusFilterComboBox.setBounds(600, 175, 120, 25);
         statusFilterComboBox.addActionListener(this);
         add(statusFilterComboBox);
@@ -139,14 +122,13 @@ public class ReportBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleActionButton(filterButton);
         add(filterButton);
 
-        // EXPORT BUTTON
+      
         exportButton = new JButton("Export CSV");
         exportButton.setBounds(840, 175, 120, 25);
         exportButton.addActionListener(this);
         HogwartsTheme.styleActionButton(exportButton);
         add(exportButton);
 
-        // REPORT TABLE
         reportModel = new DefaultTableModel(
                 new String[]{"Student ID", "Name", "Program", "GWA", "Status"}, 0
         ) {
@@ -162,7 +144,6 @@ public class ReportBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleTable(reportTable, reportScrollPane);
         add(reportScrollPane);
 
-        // PIE CHART
         chartCard = HogwartsTheme.createCardPanel();
         chartCard.setBounds(695, 212, 265, 430);
 
@@ -180,7 +161,6 @@ public class ReportBranch extends JFrame implements ActionListener {
         chartCard.add(pieChartPanel);
         add(chartCard);
 
-        
         HogwartsTheme.applyComponentTheme(getContentPane());
 
         studentsButton.addActionListener(this);
@@ -190,25 +170,19 @@ public class ReportBranch extends JFrame implements ActionListener {
         reportButton.addActionListener(this);
         attendanceButton.addActionListener(this);
 
-     
         loadReportsFromDatabase();
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-
         if (e.getSource() == studentsButton) {
             navigateTo(new StudentBranch());
-
         } else if (e.getSource() == coursesButton) {
             navigateTo(new CourseBranch());
-
         } else if (e.getSource() == gradesButton) {
             navigateTo(new GradesBranch());
-
         } else if (e.getSource() == attendanceButton) {
             navigateTo(new AttendanceBranch());
-
         } else if (e.getSource() == transcriptButton) {
             navigateTo(new TranscriptBranch());
         }
@@ -218,36 +192,25 @@ public class ReportBranch extends JFrame implements ActionListener {
         }
 
         if (e.getSource() == filterButton || e.getSource() == statusFilterComboBox) {
-
-            String selectedStatus =
-                    statusFilterComboBox.getSelectedItem().toString();
-
+            String selectedStatus = statusFilterComboBox.getSelectedItem().toString();
             reportList = reportManager.filterByStatus(selectedStatus);
-
             refreshTable(reportList);
         }
 
         if (e.getSource() == exportButton) {
-
             if (reportList.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "No records to export.");
                 return;
             }
 
-            boolean exported = reportManager.exportToCSV(
-                    "Student_Report.csv", reportList
-            );
-
+            boolean exported = reportManager.exportToCSV("Student_Report.csv", reportList);
             if (exported) {
                 JOptionPane.showMessageDialog(
                         this,
                         "Report exported successfully to Student_Report.csv in your project folder!"
                 );
-
             } else {
-                JOptionPane.showMessageDialog(
-                        this, "Failed to export report."
-                );
+                JOptionPane.showMessageDialog(this, "Failed to export report.");
             }
         }
     }
@@ -258,7 +221,6 @@ public class ReportBranch extends JFrame implements ActionListener {
     }
 
     private void performSmartSearch() {
-
         String query = searchTextField.getText().trim();
 
         if (query.isEmpty()) {
@@ -269,42 +231,27 @@ public class ReportBranch extends JFrame implements ActionListener {
         reportList = reportManager.getAllReports();
 
         int foundIndex = BinarySearch.searchReportByName(reportList, query);
-
         if (foundIndex == -1) {
             foundIndex = BinarySearch.searchReportById(reportList, query);
         }
 
         if (foundIndex != -1) {
-
             StudentReport foundReport = reportList.get(foundIndex);
-
             displaySingleReport(foundReport);
             return;
         }
 
-        ArrayList<StudentReport> matches =
-                LinearSearch.searchReportsPartial(reportList, query);
+        ArrayList<StudentReport> matches = LinearSearch.searchReportsPartial(reportList, query);
 
         if (matches.isEmpty()) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Student \"" + query + "\" not found in reports."
-            );
-
+            JOptionPane.showMessageDialog(this, "Student \"" + query + "\" not found in reports.");
             loadReportsFromDatabase();
-
         } else if (matches.size() == 1) {
-
             displaySingleReport(matches.get(0));
-
         } else {
-
             String[] options = new String[matches.size()];
-
             for (int i = 0; i < matches.size(); i++) {
-                options[i] = matches.get(i).getStudentId()
-                        + " - " + matches.get(i).getName();
+                options[i] = matches.get(i).getStudentId() + " - " + matches.get(i).getName();
             }
 
             String chosen = (String) JOptionPane.showInputDialog(
@@ -318,16 +265,11 @@ public class ReportBranch extends JFrame implements ActionListener {
             );
 
             if (chosen != null) {
-
                 String chosenId = chosen.split(" - ")[0].trim();
-
-                StudentReport chosenReport =
-                        LinearSearch.findReportById(matches, chosenId);
-
+                StudentReport chosenReport = LinearSearch.findReportById(matches, chosenId);
                 if (chosenReport != null) {
                     displaySingleReport(chosenReport);
                 }
-
             } else {
                 refreshTable(matches);
             }
@@ -335,32 +277,24 @@ public class ReportBranch extends JFrame implements ActionListener {
     }
 
     private void displaySingleReport(StudentReport studentReport) {
-
         ArrayList<StudentReport> singleMatch = new ArrayList<>();
         singleMatch.add(studentReport);
-
         refreshTable(singleMatch);
 
-        StudentReportPopup popup =
-                new StudentReportPopup(this, studentReport);
-
+        StudentReportPopup popup = new StudentReportPopup(this, studentReport);
         popup.setVisible(true);
     }
 
     private void loadReportsFromDatabase() {
-
         reportList = reportManager.getAllReports();
-
         refreshTable(reportList);
         pieChartPanel.updateStats(reportList);
     }
 
     private void refreshTable(ArrayList<StudentReport> reports) {
-
         reportModel.setRowCount(0);
 
         for (StudentReport studentReport : reports) {
-
             String gwaString = (studentReport.getGwa() > 0.0)
                     ? String.format("%.2f", studentReport.getGwa())
                     : "N/A";

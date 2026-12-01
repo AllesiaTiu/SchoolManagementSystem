@@ -45,7 +45,7 @@ public class StudentReportPopup extends JDialog {
         gradesManager = new GradesManager();
         reportManager = new ReportManager();
 
-        // HEADER
+      
         header = HogwartsTheme.createBannerPanel();
         header.setBounds(0, 0, 540, 38);
 
