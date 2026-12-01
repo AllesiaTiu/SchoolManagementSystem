@@ -34,7 +34,7 @@ public class StudentPortalGUI extends JFrame implements ActionListener {
         setLocationRelativeTo(null);
         setLayout(null);
 
-        // --- 1. Header Banner ---
+      
         JPanel headerPanel = new JPanel();
         headerPanel.setBackground(Color.PINK);
         headerPanel.setBounds(0, 0, 900, 50);
@@ -51,7 +51,6 @@ public class StudentPortalGUI extends JFrame implements ActionListener {
         headerPanel.add(btnLogout);
         add(headerPanel);
 
-        // --- 2. Student Info Card ---
         JPanel infoPanel = new JPanel();
         infoPanel.setBackground(Color.LIGHT_GRAY);
         infoPanel.setBounds(20, 65, 845, 80);
@@ -102,11 +101,11 @@ public class StudentPortalGUI extends JFrame implements ActionListener {
 
         add(infoPanel);
 
-        // --- 3. Tabs (Grades & Attendance) ---
+     
         tabbedPane = new JTabbedPane();
         tabbedPane.setBounds(20, 160, 845, 430);
 
-        // TAB 1: GRADES
+      
         String[] gradeCols = {"Course Name", "Score", "Remarks"};
         gradesTableModel = new DefaultTableModel(gradeCols, 0) {
             @Override
@@ -117,7 +116,7 @@ public class StudentPortalGUI extends JFrame implements ActionListener {
         JScrollPane gradesSp = new JScrollPane(gradesTable);
         tabbedPane.addTab("My Academic Grades", gradesSp);
 
-        // TAB 2: ATTENDANCE
+        
         String[] attCols = {"Date", "Course Name", "Attendance Status"};
         attendanceTableModel = new DefaultTableModel(attCols, 0) {
             @Override
@@ -130,36 +129,10 @@ public class StudentPortalGUI extends JFrame implements ActionListener {
 
         add(tabbedPane);
 
-        // Load data on startup
+        
         loadStudentData();
     }
-
-    public void loadStudentData() {
-        // 1. Populate Grades
-        gradesTableModel.setRowCount(0);
-        ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
-        for (Grades g : gradesList) {
-            String remarks = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
-            gradesTableModel.addRow(new Object[]{
-                g.getCourseId(), // In your DB this holds course_name
-                String.format("%.2f", g.getScore()),
-                remarks
-            });
-        }
-
-        // 2. Populate Attendance
-        attendanceTableModel.setRowCount(0);
-        ArrayList<AttendanceRecord> attList = userDAO.getStudentAttendance(loggedInStudent.getID());
-        for (AttendanceRecord a : attList) {
-            attendanceTableModel.addRow(new Object[]{
-                a.getDate(),
-                a.getCourseName(),
-                a.getStatus()
-            });
-        }
-    }
-
-    @Override
+     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == btnRefresh) {
             loadStudentData();
@@ -174,4 +147,30 @@ public class StudentPortalGUI extends JFrame implements ActionListener {
             }
         }
     }
+
+    public void loadStudentData() {
+    
+        gradesTableModel.setRowCount(0);
+        ArrayList<Grades> gradesList = userDAO.getStudentGrades(loggedInStudent.getID());
+        for (Grades g : gradesList) {
+            String remarks = (g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed";
+            gradesTableModel.addRow(new Object[]{
+                g.getCourseId(), // In your DB this holds course_name
+                String.format("%.2f", g.getScore()),
+                remarks
+            });
+        }
+
+        attendanceTableModel.setRowCount(0);
+        ArrayList<AttendanceRecord> attList = userDAO.getStudentAttendance(loggedInStudent.getID());
+        for (AttendanceRecord a : attList) {
+            attendanceTableModel.addRow(new Object[]{
+                a.getDate(),
+                a.getCourseName(),
+                a.getStatus()
+            });
+        }
+    }
+
+   
 }

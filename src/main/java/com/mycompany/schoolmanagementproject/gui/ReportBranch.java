@@ -8,10 +8,14 @@ import com.mycompany.schoolmanagementproject.designsupport.PieChartPanel;
 import com.mycompany.schoolmanagementproject.manager.ReportManager;
 import com.mycompany.schoolmanagementproject.model.StudentReport;
 
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import javax.swing.*;
+import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
 
 public class ReportBranch extends JFrame implements ActionListener {
@@ -20,7 +24,7 @@ public class ReportBranch extends JFrame implements ActionListener {
     private ArrayList<StudentReport> reportList;
 
     private JButton studentsButton, coursesButton, gradesButton;
-    private JButton transcriptButton, reportButton, attendanceButton;
+    private JButton transcriptButton, reportButton, attendanceButton, logoutButton;
 
     private JPanel titlePanel, chartCard, chartHeader;
     private JTextField searchTextField;
@@ -122,7 +126,6 @@ public class ReportBranch extends JFrame implements ActionListener {
         HogwartsTheme.styleActionButton(filterButton);
         add(filterButton);
 
-      
         exportButton = new JButton("Export CSV");
         exportButton.setBounds(840, 175, 120, 25);
         exportButton.addActionListener(this);
@@ -163,6 +166,18 @@ public class ReportBranch extends JFrame implements ActionListener {
 
         HogwartsTheme.applyComponentTheme(getContentPane());
 
+        logoutButton = new JButton("Logout");
+        logoutButton.setBounds(20, 595, 150, 44);
+        logoutButton.setFont(new Font("Georgia", Font.BOLD, 13));
+        logoutButton.setBackground(new Color(125, 28, 28));
+        logoutButton.setForeground(new Color(248, 242, 228));
+        logoutButton.setFocusPainted(false);
+        logoutButton.setOpaque(true);
+        logoutButton.setBorder(new LineBorder(new Color(220, 110, 110), 1));
+        logoutButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        logoutButton.addActionListener(this);
+        add(logoutButton);
+
         studentsButton.addActionListener(this);
         coursesButton.addActionListener(this);
         gradesButton.addActionListener(this);
@@ -185,6 +200,8 @@ public class ReportBranch extends JFrame implements ActionListener {
             navigateTo(new AttendanceBranch());
         } else if (e.getSource() == transcriptButton) {
             navigateTo(new TranscriptBranch());
+        } else if (e.getSource() == logoutButton) {
+            logout();
         }
 
         if (e.getSource() == searchButton) {
@@ -212,6 +229,17 @@ public class ReportBranch extends JFrame implements ActionListener {
             } else {
                 JOptionPane.showMessageDialog(this, "Failed to export report.");
             }
+        }
+    }
+
+    private void logout() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to log out?",
+                "Logout Confirmation",
+                JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            new LoginGUI().setVisible(true);
+            this.dispose();
         }
     }
 

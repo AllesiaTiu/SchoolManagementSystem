@@ -7,12 +7,16 @@ import com.mycompany.schoolmanagementproject.designsupport.BackgroundPanel;
 import com.mycompany.schoolmanagementproject.designsupport.HogwartsTheme;
 import com.mycompany.schoolmanagementproject.manager.CourseManager;
 import com.mycompany.schoolmanagementproject.model.Course;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import javax.swing.*;
+import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
 
 public class CourseBranch extends JFrame implements ActionListener {
@@ -20,7 +24,7 @@ public class CourseBranch extends JFrame implements ActionListener {
     private CourseManager courseManager;
     private ArrayList<Course> courseList;
 
-    private JButton students, courses, grades, transcript, report, attendance;
+    private JButton students, courses, grades, transcript, report, attendance, btnLogout;
     private JPanel panelInputs, panelTitle, panelEnr;
     private JLabel titleCM, courseID, courseName, enrllStud, noStudenr, crestLogo, bannerLogo;
     private JTextField cID_txt, cNM_txt;
@@ -214,6 +218,18 @@ public class CourseBranch extends JFrame implements ActionListener {
 
         HogwartsTheme.applyComponentTheme(getContentPane());
 
+        btnLogout = new JButton("Logout");
+        btnLogout.setBounds(20, 595, 150, 44);
+        btnLogout.setFont(new Font("Georgia", Font.BOLD, 13));
+        btnLogout.setBackground(new Color(125, 28, 28));
+        btnLogout.setForeground(new Color(248, 242, 228));
+        btnLogout.setFocusPainted(false);
+        btnLogout.setOpaque(true);
+        btnLogout.setBorder(new LineBorder(new Color(220, 110, 110), 1));
+        btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLogout.addActionListener(this);
+        add(btnLogout);
+
         courseList = courseManager.getAllCourses();
         refreshTable(courseList);
     }
@@ -233,6 +249,8 @@ public class CourseBranch extends JFrame implements ActionListener {
             BubbleSort.sortCoursesByName(courseList);
             refreshTable(courseList);
             JOptionPane.showMessageDialog(this, "Courses sorted alphabetically!");
+        } else if (e.getSource() == btnLogout) {
+            logout();
         } else if (e.getSource() == grades) {
             new GradesBranch().setVisible(true);
             this.dispose();
@@ -247,6 +265,17 @@ public class CourseBranch extends JFrame implements ActionListener {
             this.dispose();
         } else if (e.getSource() == transcript) {
             new TranscriptBranch().setVisible(true);
+            this.dispose();
+        }
+    }
+
+    private void logout() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to log out?",
+                "Logout Confirmation",
+                JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            new LoginGUI().setVisible(true);
             this.dispose();
         }
     }

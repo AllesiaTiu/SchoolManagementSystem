@@ -10,6 +10,7 @@ import com.mycompany.schoolmanagementproject.model.AttendanceRecord;
 import com.mycompany.schoolmanagementproject.model.Course;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -19,12 +20,13 @@ import java.io.PrintWriter;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import javax.swing.*;
+import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 public class AttendanceBranch extends JFrame implements ActionListener {
 
-    private JButton students, courses, grades, transcript, report, attendance;
+    private JButton students, courses, grades, transcript, report, attendance, btnLogout;
     private JButton btnLoad, btnSave, btnSearch, btnMarkAll, btnToday, btnExport;
 
     private JPanel panelTitle, controlCard, summaryCard;
@@ -230,6 +232,18 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         HogwartsTheme.applyComponentTheme(getContentPane());
         lblSummary.setForeground(HogwartsTheme.SOFT_GOLD);
 
+        btnLogout = new JButton("Logout");
+        btnLogout.setBounds(20, 595, 150, 44);
+        btnLogout.setFont(new Font("Georgia", Font.BOLD, 13));
+        btnLogout.setBackground(new Color(125, 28, 28));
+        btnLogout.setForeground(new Color(248, 242, 228));
+        btnLogout.setFocusPainted(false);
+        btnLogout.setOpaque(true);
+        btnLogout.setBorder(new LineBorder(new Color(220, 110, 110), 1));
+        btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLogout.addActionListener(this);
+        add(btnLogout);
+
         students.addActionListener(this);
         courses.addActionListener(this);
         grades.addActionListener(this);
@@ -258,6 +272,8 @@ public class AttendanceBranch extends JFrame implements ActionListener {
             saveAttendanceToDatabase();
         } else if (e.getSource() == btnExport) {
             exportAttendanceReport();
+        } else if (e.getSource() == btnLogout) {
+            logout();
         } else if (e.getSource() == students) {
             new StudentBranch().setVisible(true);
             this.dispose();
@@ -272,6 +288,17 @@ public class AttendanceBranch extends JFrame implements ActionListener {
             this.dispose();
         } else if (e.getSource() == report) {
             new ReportBranch().setVisible(true);
+            this.dispose();
+        }
+    }
+
+    private void logout() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to log out?",
+                "Logout Confirmation",
+                JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            new LoginGUI().setVisible(true);
             this.dispose();
         }
     }
