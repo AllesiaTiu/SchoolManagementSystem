@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 01, 2026 at 10:13 PM
+-- Generation Time: Dec 01, 2026 at 10:21 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -63,21 +63,6 @@ CREATE TABLE `courses` (
   `course_id` varchar(20) NOT NULL,
   `course_name` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `courses`
---
-
-INSERT INTO `courses` (`course_id`, `course_name`) VALUES
-('CS101', 'Programming 3'),
-('CS102', 'Data Structures'),
-('CS103', 'Network Administration'),
-('CS104', 'Object Oriented Programming'),
-('GE101', 'Reading in Visual Arts'),
-('GE102', 'Understanding Yourself'),
-('IT101', 'Computer Networks'),
-('IT102', 'Operating Systems'),
-('PE101', 'PathFit 2');
 
 -- --------------------------------------------------------
 
