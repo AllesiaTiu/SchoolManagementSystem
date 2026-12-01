@@ -13,6 +13,10 @@ import java.awt.Component;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.print.PrinterException;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -274,7 +278,7 @@ public class TranscriptBranch extends JFrame implements ActionListener {
             cmbStudents.setSelectedIndex(0);
             clearTranscript();
         } else if (e.getSource() == btnPrint) {
-            JOptionPane.showMessageDialog(this, "Print Transcript feature is ready to be implemented.");
+            printOrExportTranscript();
         } else if (e.getSource() == students) {
             new StudentBranch().setVisible(true);
             this.dispose();
@@ -414,6 +418,81 @@ public class TranscriptBranch extends JFrame implements ActionListener {
         lblTotalUnits.setText("Total Units: " + totalUnits);
     }
 
+    private void printOrExportTranscript() {
+        String studentId = lblStudentIdVal.getText();
+        if ("-".equals(studentId) || tableModel.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Please select a student with transcript records first.");
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("==================================================================\n");
+        sb.append("                    OFFICIAL STUDENT TRANSCRIPT                   \n");
+        sb.append("==================================================================\n");
+        sb.append("Student ID : ").append(studentId).append("\n");
+        sb.append("Name       : ").append(lblNameVal.getText()).append("\n");
+        sb.append("Program    : ").append(lblProgramVal.getText()).append("\n");
+        sb.append("Year Level : ").append(lblYearVal.getText()).append("\n");
+        sb.append("------------------------------------------------------------------\n");
+        sb.append(String.format("%-4s %-11s %-26s %-6s %-7s %-8s%n",
+                "No.", "Code", "Subject Title", "Units", "Grade", "Remarks"));
+        sb.append("------------------------------------------------------------------\n");
+
+        for (int i = 0; i < tableModel.getRowCount(); i++) {
+            String no = tableModel.getValueAt(i, 0).toString();
+            String code = tableModel.getValueAt(i, 1).toString();
+            String subject = tableModel.getValueAt(i, 2).toString();
+            if (subject.length() > 25) {
+                subject = subject.substring(0, 22) + "...";
+            }
+            String units = tableModel.getValueAt(i, 3).toString();
+            String grade = tableModel.getValueAt(i, 4).toString();
+            String remarks = tableModel.getValueAt(i, 5).toString();
+
+            sb.append(String.format("%-4s %-11s %-26s %-6s %-7s %-8s%n",
+                    no, code, subject, units, grade, remarks));
+        }
+
+        sb.append("------------------------------------------------------------------\n");
+        sb.append(lblTotalUnits.getText()).append("\n");
+        sb.append("General Weighted Average : ").append(lblGwaVal.getText()).append("\n");
+        sb.append("Equivalent Rating        : ").append(lblRatingVal.getText()).append("\n");
+        sb.append("==================================================================\n");
+
+        String[] options = {"Print / Save PDF", "Export TXT", "Cancel"};
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                "Choose how you want to output this transcript:",
+                "Generate Transcript",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                options,
+                options[0]
+        );
+
+        if (choice == 0) {
+            JTextArea printArea = new JTextArea(sb.toString());
+            printArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
+            try {
+                boolean completed = printArea.print();
+                if (completed) {
+                    JOptionPane.showMessageDialog(this, "Transcript sent to printer.");
+                }
+            } catch (PrinterException ex) {
+                JOptionPane.showMessageDialog(this, "Print Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        } else if (choice == 1) {
+            String fileName = "Transcript_" + studentId.replaceAll("[^a-zA-Z0-9_-]", "_") + ".txt";
+            try (PrintWriter out = new PrintWriter(new FileWriter(fileName))) {
+                out.print(sb.toString());
+                JOptionPane.showMessageDialog(this, "Transcript exported successfully to " + fileName + " in your project folder!");
+            } catch (IOException ex) {
+                JOptionPane.showMessageDialog(this, "Export Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
     private void clearTranscript() {
         txtSearch.setText("");
         lblStudentIdVal.setText("-");
@@ -425,7 +504,15 @@ public class TranscriptBranch extends JFrame implements ActionListener {
     }
 
     private String getEquivalentRating(double gwa) {
-        if (gwa <= 0) return "-";
+        if (gwa <= 0.0) return "-";
+        if (gwa <= 5.0) {
+            if (gwa <= 1.25) return "1.00 - 1.25 (Excellent)";
+            if (gwa <= 1.75) return "1.50 - 1.75 (Very Good)";
+            if (gwa <= 2.25) return "2.00 - 2.25 (Good)";
+            if (gwa <= 2.75) return "2.50 - 2.75 (Satisfactory)";
+            if (gwa <= 3.00) return "3.00 (Passed)";
+            return "5.00 (Failed)";
+        }
         if (gwa >= 96) return "1.00 (Excellent)";
         if (gwa >= 92) return "1.25 (Very Good)";
         if (gwa >= 88) return "1.50 (Good)";

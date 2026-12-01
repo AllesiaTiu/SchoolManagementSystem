@@ -13,20 +13,19 @@ import java.awt.Component;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.regex.Pattern;
 import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableRowSorter;
 
 public class AttendanceBranch extends JFrame implements ActionListener {
 
     private JButton students, courses, grades, transcript, report, attendance;
-    private JButton btnLoad, btnSave, btnSearch, btnMarkAll, btnToday;
+    private JButton btnLoad, btnSave, btnSearch, btnMarkAll, btnToday, btnExport;
 
     private JPanel panelTitle, controlCard, summaryCard;
     private JLabel crestLogo, title, lblSem, lblCourse, lblSection, lblDate, lblSearch, lblSummary;
@@ -36,7 +35,6 @@ public class AttendanceBranch extends JFrame implements ActionListener {
     private DefaultTableModel tableModel;
     private JTable table;
     private JScrollPane scrollPane;
-    private TableRowSorter<DefaultTableModel> rowSorter;
 
     private CourseManager courseManager;
     private AttendanceDAO attendanceDAO;
@@ -146,7 +144,7 @@ public class AttendanceBranch extends JFrame implements ActionListener {
 
         txtSearch = new JTextField();
         txtSearch.setBounds(70, 46, 175, 26);
-        txtSearch.setToolTipText("Live filter by Student ID or Name (Enter to jump)");
+        txtSearch.setToolTipText("Type full/partial Student ID or Name and press Enter");
         txtSearch.addActionListener(e -> performBinarySearchJump());
         controlCard.add(txtSearch);
 
@@ -180,9 +178,16 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         summaryCard.setBounds(180, 268, 780, 36);
 
         lblSummary = new JLabel("Total: 0   |   Present: 0   |   Late: 0   |   Absent: 0   |   Attendance Rate: 0.0%");
-        lblSummary.setBounds(15, 6, 750, 24);
+        lblSummary.setBounds(15, 6, 610, 24);
         lblSummary.setFont(new Font("Georgia", Font.BOLD, 13));
         summaryCard.add(lblSummary);
+
+        btnExport = new JButton("Export Report");
+        btnExport.setBounds(635, 5, 130, 26);
+        HogwartsTheme.styleActionButton(btnExport);
+        btnExport.addActionListener(this);
+        summaryCard.add(btnExport);
+
         add(summaryCard);
 
         tableModel = new DefaultTableModel(new String[]{"Student ID", "Student Name", "Section", "Date", "Attendance Status"}, 0) {
@@ -193,9 +198,6 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         };
 
         table = new JTable(tableModel);
-        rowSorter = new TableRowSorter<>(tableModel);
-        table.setRowSorter(rowSorter);
-
         scrollPane = new JScrollPane(table);
         scrollPane.setBounds(180, 312, 780, 332);
         HogwartsTheme.styleTable(table, scrollPane);
@@ -224,15 +226,6 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         });
 
         tableModel.addTableModelListener(e -> updateSummaryStats());
-
-        txtSearch.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) { applyLiveFilter(); }
-            @Override
-            public void removeUpdate(DocumentEvent e) { applyLiveFilter(); }
-            @Override
-            public void changedUpdate(DocumentEvent e) { applyLiveFilter(); }
-        });
 
         HogwartsTheme.applyComponentTheme(getContentPane());
         lblSummary.setForeground(HogwartsTheme.SOFT_GOLD);
@@ -263,6 +256,8 @@ public class AttendanceBranch extends JFrame implements ActionListener {
             updateSummaryStats();
         } else if (e.getSource() == btnSave) {
             saveAttendanceToDatabase();
+        } else if (e.getSource() == btnExport) {
+            exportAttendanceReport();
         } else if (e.getSource() == students) {
             new StudentBranch().setVisible(true);
             this.dispose();
@@ -285,15 +280,6 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         cmbCourse.removeAllItems();
         for (Course c : courseManager.getAllCourses()) {
             cmbCourse.addItem(c.getcName());
-        }
-    }
-
-    private void applyLiveFilter() {
-        String text = txtSearch.getText().trim();
-        if (text.isEmpty()) {
-            rowSorter.setRowFilter(null);
-        } else {
-            rowSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(text), 0, 1));
         }
     }
 
@@ -346,6 +332,76 @@ public class AttendanceBranch extends JFrame implements ActionListener {
         }
     }
 
+    private void exportAttendanceReport() {
+        if (table.isEditing()) table.getCellEditor().stopCellEditing();
+
+        if (tableModel.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "No attendance records to export.");
+            return;
+        }
+
+        String semester = (cmbSemester.getSelectedItem() != null) ? cmbSemester.getSelectedItem().toString() : "";
+        String course = (cmbCourse.getSelectedItem() != null) ? cmbCourse.getSelectedItem().toString() : "";
+        String section = (cmbSection.getSelectedItem() != null) ? cmbSection.getSelectedItem().toString() : "";
+        String date = txtDate.getText().trim();
+
+        int total = tableModel.getRowCount();
+        int present = 0, late = 0, absent = 0;
+
+        try (PrintWriter out = new PrintWriter(new FileWriter("Attendance_Report.csv"))) {
+            out.println("Attendance Report");
+            out.println("Semester," + escapeCsv(semester));
+            out.println("Course," + escapeCsv(course));
+            out.println("Section," + escapeCsv(section));
+            out.println("Date," + escapeCsv(date));
+            out.println();
+            out.println("Student ID,Student Name,Section,Date,Attendance Status");
+
+            for (int i = 0; i < total; i++) {
+                String studentId = tableModel.getValueAt(i, 0).toString();
+                String studentName = tableModel.getValueAt(i, 1).toString();
+                String rowSection = tableModel.getValueAt(i, 2).toString();
+                String rowDate = tableModel.getValueAt(i, 3).toString();
+                String status = tableModel.getValueAt(i, 4).toString();
+
+                if ("Present".equalsIgnoreCase(status)) present++;
+                else if ("Late".equalsIgnoreCase(status)) late++;
+                else if ("Absent".equalsIgnoreCase(status)) absent++;
+
+                out.println(String.format("%s,%s,%s,%s,%s",
+                        escapeCsv(studentId),
+                        escapeCsv(studentName),
+                        escapeCsv(rowSection),
+                        escapeCsv(rowDate),
+                        escapeCsv(status)));
+            }
+
+            double rate = ((present + late * 0.5) / total) * 100.0;
+            out.println();
+            out.println("Total Students," + total);
+            out.println("Present," + present);
+            out.println("Late," + late);
+            out.println("Absent," + absent);
+            out.println(String.format("Attendance Rate,%.1f%%", rate));
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Attendance report exported successfully to Attendance_Report.csv in your project folder!"
+            );
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Failed to export attendance report: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null) return "";
+        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
+            return "\"" + value.replace("\"", "\"\"") + "\"";
+        }
+        return value;
+    }
+
     private void updateSummaryStats() {
         int total = tableModel.getRowCount();
         int present = 0, late = 0, absent = 0;
@@ -368,11 +424,9 @@ public class AttendanceBranch extends JFrame implements ActionListener {
     private void performBinarySearchJump() {
         String query = txtSearch.getText().trim();
         if (query.isEmpty()) {
-            rowSorter.setRowFilter(null);
+            table.clearSelection();
             return;
         }
-
-        rowSorter.setRowFilter(null);
 
         ArrayList<AttendanceRecord> sorted = new ArrayList<>(currentRecords);
         int idx = BinarySearch.searchAttendanceByName(sorted, query);

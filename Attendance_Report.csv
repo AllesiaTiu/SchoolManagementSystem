@@ -1,0 +1,21 @@
+Attendance Report
+Semester,1st Semester
+Course,Programming 3
+Section,2-1
+Date,2026-12-01
+
+Student ID,Student Name,Section,Date,Attendance Status
+2026-2513-BN-0,Jean Silvio,2-1,2026-12-01,Present
+2026-3617-BN-0,Ed Dela Cruz,2-1,2026-12-01,Present
+2026-3845-BN-0,Shanise Relacion,2-1,2026-12-01,Present
+2026-4983-BN-0,Anne Tiu,2-1,2026-12-01,Present
+2026-6663-BN-0,Angel Espejo,2-1,2026-12-01,Present
+2026-8297-BN-0,Noemie,2-1,2026-12-01,Present
+2026-9633-BN-0,Allesia Tiu,2-1,2026-12-01,Present
+2026-9701-BN-0,Argel,2-1,2026-12-01,Present
+
+Total Students,8
+Present,8
+Late,0
+Absent,0
+Attendance Rate,100.0%
