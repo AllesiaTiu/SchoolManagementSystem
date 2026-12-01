@@ -364,7 +364,7 @@ public class GradesBranch extends JFrame implements ActionListener {
         }
 
         if (idx != -1) {
-            showStudentDetailsPopup(allStudents.get(idx));
+            selectStudentInDropdown(allStudents.get(idx).getID());
             return;
         }
 
@@ -374,7 +374,7 @@ public class GradesBranch extends JFrame implements ActionListener {
         } else if (matches.size() == 1) {
             Student found = matches.get(0);
             searchTxt.setText(found.getID());
-            showStudentDetailsPopup(found);
+            selectStudentInDropdown(found.getID());
         } else {
             String[] options = new String[matches.size()];
             for (int i = 0; i < matches.size(); i++) {
@@ -394,7 +394,7 @@ public class GradesBranch extends JFrame implements ActionListener {
                 Student chosenStudent = LinearSearch.findStudentById(matches, chosenId);
                 if (chosenStudent != null) {
                     searchTxt.setText(chosenStudent.getID());
-                    showStudentDetailsPopup(chosenStudent);
+                    selectStudentInDropdown(chosenStudent.getID());
                 }
             }
         }
@@ -509,85 +509,5 @@ public class GradesBranch extends JFrame implements ActionListener {
                 tableModel.addRow(new Object[]{cName, scoreStr, remarks});
             }
         }
-    }
-
-    private void showStudentDetailsPopup(Student s) {
-        JDialog dialog = new JDialog(this, "Student Academic Profile", true);
-        dialog.setSize(540, 440);
-        dialog.setLayout(null);
-        dialog.setLocationRelativeTo(this);
-        dialog.setResizable(false);
-        dialog.setContentPane(new BackgroundPanel("/images/hogwarts_bg.jpg"));
-
-        JPanel header = HogwartsTheme.createBannerPanel();
-        header.setBounds(0, 0, 540, 38);
-        JLabel hdrLbl = new JLabel("Student Grade Details", SwingConstants.CENTER);
-        hdrLbl.setBounds(0, 4, 540, 30);
-        HogwartsTheme.styleBannerTitle(hdrLbl);
-        header.add(hdrLbl);
-        dialog.add(header);
-
-        JPanel infoCard = HogwartsTheme.createCardPanel();
-        infoCard.setBounds(20, 50, 485, 100);
-
-        JLabel popCrest = new JLabel(HogwartsTheme.loadScaledIcon("/images/hogwarts_crest.png", 72, 72));
-        popCrest.setBounds(15, 14, 72, 72);
-        infoCard.add(popCrest);
-
-        JLabel lblId = new JLabel("Student ID:  " + s.getID());
-        lblId.setBounds(105, 14, 360, 22);
-        infoCard.add(lblId);
-
-        JLabel lblName = new JLabel("Name:  " + s.getName());
-        lblName.setBounds(105, 39, 360, 22);
-        infoCard.add(lblName);
-
-        double gwa = s.getGwa();
-        String gwaStr = (gwa > 0.0) ? String.format("%.2f", gwa) : "N/A";
-        JLabel lblGwa = new JLabel("GWA:  " + gwaStr + "   |   Standing: " + getStandingText(gwa));
-        lblGwa.setBounds(105, 64, 370, 22);
-        infoCard.add(lblGwa);
-        dialog.add(infoCard);
-
-        DefaultTableModel popModel = new DefaultTableModel(new String[]{"Enrolled Course", "Score", "Remarks"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) { return false; }
-        };
-        ArrayList<String> enrolled = StudentManager.getEnrolledCourses(s.getID());
-        ArrayList<Grades> sGrades = gradesManager.getGradesByStudentId(s.getID());
-
-        for (String cName : enrolled) {
-            Grades g = LinearSearch.findGradeByCourse(sGrades, cName);
-            String scoreVal = (g != null) ? String.format("%.2f", g.getScore()) : "Not Graded";
-            String remarkVal = (g != null)
-                    ? ((g.getScore() >= 75.0 || (g.getScore() <= 3.0 && g.getScore() >= 1.0)) ? "Passed" : "Failed")
-                    : "Pending";
-            popModel.addRow(new Object[]{cName, scoreVal, remarkVal});
-        }
-
-        JTable popTable = new JTable(popModel);
-        JScrollPane popScroll = new JScrollPane(popTable);
-        popScroll.setBounds(20, 162, 485, 180);
-        HogwartsTheme.styleTable(popTable, popScroll);
-        dialog.add(popScroll);
-
-        JButton btnLoad = new JButton("Load in Editor");
-        btnLoad.setBounds(125, 355, 140, 34);
-        HogwartsTheme.styleActionButton(btnLoad);
-        btnLoad.addActionListener(ev -> {
-            selectStudentInDropdown(s.getID());
-            dialog.dispose();
-        });
-        dialog.add(btnLoad);
-
-        JButton btnClose = new JButton("Close");
-        btnClose.setBounds(280, 355, 110, 34);
-        HogwartsTheme.styleSidebarButton(btnClose, false);
-        btnClose.addActionListener(ev -> dialog.dispose());
-        dialog.add(btnClose);
-
-        HogwartsTheme.applyComponentTheme(dialog.getContentPane());
-        lblGwa.setForeground(HogwartsTheme.SOFT_GOLD);
-        dialog.setVisible(true);
     }
 }

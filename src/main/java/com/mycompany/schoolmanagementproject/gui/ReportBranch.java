@@ -113,6 +113,7 @@ public class ReportBranch extends JFrame implements ActionListener {
 
         cmbFilter = new JComboBox<>(new String[]{"All", "Dean's Lister", "Passed", "Warning / Failed", "No Grade"});
         cmbFilter.setBounds(600, 175, 120, 25);
+        cmbFilter.addActionListener(this);
         add(cmbFilter);
 
         btnFilter = new JButton("Filter");
@@ -191,7 +192,7 @@ public class ReportBranch extends JFrame implements ActionListener {
             performSmartSearch();
         }
 
-        if (e.getSource() == btnFilter) {
+        if (e.getSource() == btnFilter || e.getSource() == cmbFilter) {
             String selectedStatus = cmbFilter.getSelectedItem().toString();
             reportList = reportManager.filterByStatus(selectedStatus);
             refreshTable(reportList);
@@ -307,7 +308,8 @@ public class ReportBranch extends JFrame implements ActionListener {
         infoCard.add(lblProgram);
 
         String gwaStr = (r.getGwa() > 0.0) ? String.format("%.2f", r.getGwa()) : "N/A";
-        JLabel lblStatus = new JLabel("GWA:  " + gwaStr + "   |   Status:  " + r.getStatus());
+        String standing = reportManager.getStandingText(r.getGwa());
+        JLabel lblStatus = new JLabel("GWA:  " + gwaStr + "   |   Status:  " + standing);
         lblStatus.setBounds(105, 84, 370, 22);
         infoCard.add(lblStatus);
         dialog.add(infoCard);
@@ -363,7 +365,7 @@ public class ReportBranch extends JFrame implements ActionListener {
                 r.getName(),
                 r.getProgram(),
                 gwaStr,
-                r.getStatus()
+                reportManager.getStandingText(r.getGwa())
             });
         }
     }
