@@ -194,15 +194,6 @@ public class StudentDAO {
             System.err.println("DAO Error [selectAvailableCourses]: " + e.getMessage());
             e.printStackTrace();
         }
-
-        if (courses.isEmpty()) {
-            courses.add("Programming 3");
-            courses.add("Data Structures");
-            courses.add("PathFit");
-            courses.add("Reading in Visual Arts");
-            courses.add("Computer Networks");
-            courses.add("Operating Systems");
-        }
         return courses;
     }
 }
