@@ -371,10 +371,12 @@ public class StudentBranch extends JFrame implements ActionListener {
         int foundIndex = BinarySearch.searchStudentByName(studentList, query);
         if (foundIndex == -1) {
             foundIndex = BinarySearch.searchStudentById(studentList, query);
+             searchInput.setText(" ");
         }
 
         if (foundIndex != -1) {
             displaySingleStudent(studentList.get(foundIndex));
+            searchInput.setText(" ");
             return;
         }
 
