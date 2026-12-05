@@ -349,12 +349,14 @@ public class CourseBranch extends JFrame implements ActionListener {
         int foundIdx = BinarySearch.searchCourseByName(courseList, query);
         if (foundIdx == -1) {
             foundIdx = BinarySearch.searchCourseById(courseList, query);
+             inputCourse.setText(" ");
         }
 
         if (foundIdx != -1) {
             ArrayList<Course> singleMatch = new ArrayList<>();
             singleMatch.add(courseList.get(foundIdx));
             refreshTable(singleMatch);
+            inputCourse.setText(" ");
             return;
         }
 
